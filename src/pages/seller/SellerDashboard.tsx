@@ -5,14 +5,22 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Badge } from "@/components/ui/badge";
 import { Switch } from "@/components/ui/switch";
-import { Package, Plus, ShoppingBag, DollarSign, TrendingUp, Edit, Trash2 } from "lucide-react";
+import { Package, Plus, ShoppingBag, DollarSign, TrendingUp, Edit, Eye, Trash2 } from "lucide-react";
 import { Link, useNavigate } from "react-router-dom";
 import { toast } from "sonner";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import { Input } from "@/components/ui/input";
 
-const mockProducts = [
+const initialProducts = [
   { id: 1, name: "Wireless Bluetooth Headphones", price: 49.99, stock: 45, status: "active" },
   { id: 2, name: "Smart Fitness Watch", price: 129.99, stock: 28, status: "active" },
-  { id: 3, name: "Portable Power Bank", price: 34.99, stock: 0, status: "inactive" },
+  { id: 3, name: "Bluetooth Airpodes", price: 34.99, stock: 0, status: "inactive" },
   { id: 4, name: "USB-C Hub 7-in-1", price: 39.99, stock: 67, status: "active" },
 ];
 
@@ -25,6 +33,12 @@ const mockOrders = [
 const SellerDashboard = () => {
   const navigate = useNavigate();
   const [activeTab, setActiveTab] = useState("products");
+  const [products, setProducts] = useState(initialProducts);
+  const [orders, setOrders] = useState(mockOrders);
+  const [editingProduct, setEditingProduct] = useState<(typeof initialProducts)[number] | null>(
+    null,
+  );
+  const [viewProduct, setViewProduct] = useState<(typeof initialProducts)[number] | null>(null);
 
   const handleLogout = () => {
     toast.success("Logged out successfully");
@@ -137,7 +151,7 @@ const SellerDashboard = () => {
               </CardHeader>
               <CardContent>
                 <div className="space-y-4">
-                  {mockProducts.map((product) => (
+                  {products.map((product) => (
                     <Card key={product.id} className="shadow-card">
                       <CardContent className="p-4">
                         <div className="flex items-center justify-between gap-4">
@@ -159,14 +173,49 @@ const SellerDashboard = () => {
                           
                           <div className="flex items-center gap-4">
                             <div className="flex items-center gap-2">
-                              <Switch defaultChecked={product.status === "active"} />
+                              <Switch
+                                checked={product.status === "active"}
+                                onCheckedChange={(checked) => {
+                                  const nextStatus = checked ? "active" : "inactive";
+                                  setProducts((prev) =>
+                                    prev.map((p) =>
+                                      p.id === product.id ? { ...p, status: nextStatus } : p
+                                    )
+                                  );
+                                  toast.success(
+                                    `Product "${product.name}" marked as ${
+                                      nextStatus === "active" ? "Active" : "Inactive"
+                                    }`
+                                  );
+                                }}
+                              />
                               <span className="text-sm text-muted-foreground">Active</span>
                             </div>
                             <div className="flex gap-2">
-                              <Button variant="outline" size="sm">
+                              <Button
+                                variant="outline"
+                                size="sm"
+                                onClick={() => setViewProduct(product)}
+                              >
+                                <Eye className="h-4 w-4" />
+                              </Button>
+                              <Button
+                                variant="outline"
+                                size="sm"
+                                onClick={() => setEditingProduct(product)}
+                              >
                                 <Edit className="h-4 w-4" />
                               </Button>
-                              <Button variant="outline" size="sm">
+                              <Button
+                                variant="outline"
+                                size="sm"
+                                onClick={() => {
+                                  setProducts((prev) =>
+                                    prev.filter((p) => p.id !== product.id)
+                                  );
+                                  toast.success(`Product "${product.name}" removed`);
+                                }}
+                              >
                                 <Trash2 className="h-4 w-4 text-destructive" />
                               </Button>
                             </div>
@@ -188,7 +237,7 @@ const SellerDashboard = () => {
               </CardHeader>
               <CardContent>
                 <div className="space-y-4">
-                  {mockOrders.map((order) => (
+                  {orders.map((order) => (
                     <Card key={order.id} className="shadow-card">
                       <CardContent className="p-4">
                         <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
@@ -204,7 +253,30 @@ const SellerDashboard = () => {
                           </div>
                           <div className="flex items-center gap-4">
                             <span className="text-lg font-bold text-primary">${order.total}</span>
-                            <Button variant="outline" size="sm">Update Status</Button>
+                            <Button
+                              variant="outline"
+                              size="sm"
+                              onClick={() => {
+                                setOrders((prev) =>
+                                  prev.map((o) =>
+                                    o.id === order.id
+                                      ? {
+                                          ...o,
+                                          status:
+                                            o.status === "New"
+                                              ? "Processing"
+                                              : o.status === "Processing"
+                                              ? "Shipped"
+                                              : "Delivered",
+                                        }
+                                      : o
+                                  )
+                                );
+                                toast.success(`Order ${order.id} status updated`);
+                              }}
+                            >
+                              Update Status
+                            </Button>
                           </div>
                         </div>
                       </CardContent>
@@ -223,14 +295,166 @@ const SellerDashboard = () => {
                 <CardDescription>Track your sales performance</CardDescription>
               </CardHeader>
               <CardContent>
-                <p className="text-muted-foreground">
-                  Sales charts and analytics would be displayed here
+                <div className="grid md:grid-cols-3 gap-4 mb-4">
+                  <Card className="shadow-card">
+                    <CardHeader className="pb-2">
+                      <CardDescription>Orders Today</CardDescription>
+                    </CardHeader>
+                    <CardContent>
+                      <div className="text-2xl font-bold">12</div>
+                      <p className="text-xs text-success mt-1">+3 vs yesterday</p>
+                    </CardContent>
+                  </Card>
+                  <Card className="shadow-card">
+                    <CardHeader className="pb-2">
+                      <CardDescription>Conversion Rate</CardDescription>
+                    </CardHeader>
+                    <CardContent>
+                      <div className="text-2xl font-bold">3.4%</div>
+                      <p className="text-xs text-muted-foreground mt-1">
+                        Visitors turning into buyers
+                      </p>
+                    </CardContent>
+                  </Card>
+                  <Card className="shadow-card">
+                    <CardHeader className="pb-2">
+                      <CardDescription>Avg. Order Value</CardDescription>
+                    </CardHeader>
+                    <CardContent>
+                      <div className="text-2xl font-bold">$78.20</div>
+                      <p className="text-xs text-muted-foreground mt-1">
+                        Including shipping and taxes
+                      </p>
+                    </CardContent>
+                  </Card>
+                </div>
+                <p className="text-muted-foreground text-sm">
+                  In a full implementation this section would include interactive charts and filters.
                 </p>
               </CardContent>
             </Card>
           </TabsContent>
         </Tabs>
       </div>
+
+      {/* View product details */}
+      <Dialog open={!!viewProduct} onOpenChange={(open) => !open && setViewProduct(null)}>
+        <DialogContent>
+          {viewProduct && (
+            <>
+              <DialogHeader>
+                <DialogTitle>{viewProduct.name}</DialogTitle>
+                <DialogDescription>Product details</DialogDescription>
+              </DialogHeader>
+              <div className="mt-3 space-y-2 text-sm">
+                <div className="flex justify-between">
+                  <span className="text-muted-foreground">Price</span>
+                  <span className="font-medium">${viewProduct.price}</span>
+                </div>
+                <div className="flex justify-between">
+                  <span className="text-muted-foreground">Stock</span>
+                  <span className="font-medium">{viewProduct.stock}</span>
+                </div>
+                <div className="flex justify-between">
+                  <span className="text-muted-foreground">Status</span>
+                  <span className="font-medium capitalize">{viewProduct.status}</span>
+                </div>
+              </div>
+            </>
+          )}
+        </DialogContent>
+      </Dialog>
+
+      {/* Edit product */}
+      <Dialog
+        open={!!editingProduct}
+        onOpenChange={(open) => !open && setEditingProduct(null)}
+      >
+        <DialogContent>
+          {editingProduct && (
+            <>
+              <DialogHeader>
+                <DialogTitle>Edit {editingProduct.name}</DialogTitle>
+                <DialogDescription>Update pricing and inventory</DialogDescription>
+              </DialogHeader>
+              <div className="mt-3 space-y-3 text-sm">
+                <div className="space-y-1">
+                  <label className="text-xs text-muted-foreground">Product Name</label>
+                  <Input
+                    value={editingProduct.name}
+                    onChange={(e) =>
+                      setEditingProduct({ ...editingProduct, name: e.target.value })
+                    }
+                  />
+                </div>
+                <div className="space-y-1">
+                  <label className="text-xs text-muted-foreground">Price</label>
+                  <Input
+                    type="number"
+                    value={editingProduct.price}
+                    onChange={(e) =>
+                      setEditingProduct({
+                        ...editingProduct,
+                        price: Number(e.target.value || 0),
+                      })
+                    }
+                  />
+                </div>
+                <div className="space-y-1">
+                  <label className="text-xs text-muted-foreground">Stock</label>
+                  <Input
+                    type="number"
+                    value={editingProduct.stock}
+                    onChange={(e) =>
+                      setEditingProduct({
+                        ...editingProduct,
+                        stock: Number(e.target.value || 0),
+                      })
+                    }
+                  />
+                </div>
+                <div className="space-y-1">
+                  <label className="text-xs text-muted-foreground">Status</label>
+                  <div className="flex items-center gap-2">
+                    <Switch
+                      checked={editingProduct.status === "active"}
+                      onCheckedChange={(checked) =>
+                        setEditingProduct({
+                          ...editingProduct,
+                          status: checked ? "active" : "inactive",
+                        })
+                      }
+                    />
+                    <span className="text-xs text-muted-foreground">Active</span>
+                  </div>
+                </div>
+                <div className="pt-2 flex justify-end gap-2">
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={() => setEditingProduct(null)}
+                  >
+                    Cancel
+                  </Button>
+                  <Button
+                    size="sm"
+                    onClick={() => {
+                      if (!editingProduct) return;
+                      setProducts((prev) =>
+                        prev.map((p) => (p.id === editingProduct.id ? editingProduct : p)),
+                      );
+                      toast.success(`Product "${editingProduct.name}" updated`);
+                      setEditingProduct(null);
+                    }}
+                  >
+                    Save Changes
+                  </Button>
+                </div>
+              </div>
+            </>
+          )}
+        </DialogContent>
+      </Dialog>
     </div>
   );
 };

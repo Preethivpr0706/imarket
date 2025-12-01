@@ -7,11 +7,55 @@ import { Badge } from "@/components/ui/badge";
 import { Users, Store, Package, TrendingUp, CheckCircle, XCircle, Eye } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { toast } from "sonner";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import { getOrdersByCustomer, Order } from "@/lib/inMemoryStore";
 
-const pendingSellers = [
-  { id: 1, businessName: "ElectroHub Store", contactPerson: "Alex Kumar", email: "alex@electrohub.com", phone: "+1 234 567 8900", date: "2025-11-20" },
-  { id: 2, businessName: "Fashion Forward", contactPerson: "Maria Garcia", email: "maria@fashionforward.com", phone: "+1 234 567 8901", date: "2025-11-21" },
-  { id: 3, businessName: "Home Essentials", contactPerson: "John Smith", email: "john@homeessentials.com", phone: "+1 234 567 8902", date: "2025-11-22" },
+type SellerStatus = "pending" | "approved" | "rejected";
+
+type Seller = {
+  id: number;
+  businessName: string;
+  contactPerson: string;
+  email: string;
+  phone: string;
+  date: string;
+  status: SellerStatus;
+};
+
+const initialPendingSellers: Seller[] = [
+  {
+    id: 1,
+    businessName: "ElectroHub Store",
+    contactPerson: "Alex Kumar",
+    email: "alex@electrohub.com",
+    phone: "+1 234 567 8900",
+    date: "2025-11-20",
+    status: "pending",
+  },
+  {
+    id: 2,
+    businessName: "Fashion Forward",
+    contactPerson: "Maria Garcia",
+    email: "maria@fashionforward.com",
+    phone: "+1 234 567 8901",
+    date: "2025-11-21",
+    status: "pending",
+  },
+  {
+    id: 3,
+    businessName: "Home Essentials",
+    contactPerson: "John Smith",
+    email: "john@homeessentials.com",
+    phone: "+1 234 567 8902",
+    date: "2025-11-22",
+    status: "pending",
+  },
 ];
 
 const mockShipments = [
@@ -20,21 +64,49 @@ const mockShipments = [
   { id: "SHIP-102", customer: "Emma Wilson", marketplace: "Amazon US", product: "Monitor", status: "In Transit", payment: "Paid", date: "2025-11-20" },
 ];
 
+const mockCustomers = [
+  { id: 1, name: "John Doe", email: "john.doe@example.com", orders: 5, totalSpent: 320.5, status: "Active" },
+  { id: 2, name: "Sarah Johnson", email: "sarah.j@example.com", orders: 2, totalSpent: 120.0, status: "Active" },
+  { id: 3, name: "Mike Chen", email: "mike.chen@example.com", orders: 1, totalSpent: 49.99, status: "Inactive" },
+];
+
 const AdminDashboard = () => {
   const navigate = useNavigate();
   const [activeTab, setActiveTab] = useState("overview");
+  const [shipments, setShipments] = useState(mockShipments);
+  const [selectedCustomerOrders, setSelectedCustomerOrders] = useState<{
+    customerName: string;
+    customerId: number;
+    orders: Order[];
+  } | null>(null);
+
+  const [sellers, setSellers] = useState<Seller[]>(initialPendingSellers);
+
+  const [selectedShipmentId, setSelectedShipmentId] = useState<string | null>(null);
+  const [selectedSeller, setSelectedSeller] = useState<Seller | null>(null);
+  const [selectedCustomer, setSelectedCustomer] = useState<(typeof mockCustomers)[number] | null>(
+    null,
+  );
 
   const handleLogout = () => {
     toast.success("Logged out successfully");
     navigate("/");
   };
 
-  const handleApprove = (sellerName: string) => {
-    toast.success(`${sellerName} has been approved!`);
+  const handleApprove = (sellerId: number) => {
+    setSellers((prev) =>
+      prev.map((s) => (s.id === sellerId ? { ...s, status: "approved" } : s)),
+    );
+    const seller = sellers.find((s) => s.id === sellerId);
+    toast.success(`${seller?.businessName ?? "Seller"} has been approved!`);
   };
 
-  const handleReject = (sellerName: string) => {
-    toast.error(`${sellerName} has been rejected`);
+  const handleReject = (sellerId: number) => {
+    setSellers((prev) =>
+      prev.map((s) => (s.id === sellerId ? { ...s, status: "rejected" } : s)),
+    );
+    const seller = sellers.find((s) => s.id === sellerId);
+    toast.error(`${seller?.businessName ?? "Seller"} has been rejected`);
   };
 
   const getStatusColor = (status: string) => {
@@ -202,12 +274,14 @@ const AdminDashboard = () => {
                     <CardTitle>Pending Seller Approvals</CardTitle>
                     <CardDescription>Review and approve new seller applications</CardDescription>
                   </div>
-                  <Badge variant="outline">{pendingSellers.length} Pending</Badge>
+                  <Badge variant="outline">
+                    {sellers.filter((s) => s.status === "pending").length} Pending
+                  </Badge>
                 </div>
               </CardHeader>
               <CardContent>
                 <div className="space-y-4">
-                  {pendingSellers.map((seller) => (
+                  {sellers.map((seller) => (
                     <Card key={seller.id} className="shadow-card">
                       <CardContent className="p-4">
                         <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
@@ -221,11 +295,21 @@ const AdminDashboard = () => {
                             </div>
                           </div>
                           
-                          <div className="flex gap-2">
+                          <div className="flex gap-2 items-center">
+                            {seller.status !== "pending" && (
+                              <Badge
+                                className={
+                                  seller.status === "approved" ? "bg-success" : "bg-destructive"
+                                }
+                              >
+                                {seller.status === "approved" ? "Approved" : "Rejected"}
+                              </Badge>
+                            )}
                             <Button 
                               variant="outline" 
                               size="sm"
                               className="gap-2"
+                              onClick={() => setSelectedSeller(seller)}
                             >
                               <Eye className="h-4 w-4" />
                               Details
@@ -234,19 +318,21 @@ const AdminDashboard = () => {
                               variant="default" 
                               size="sm"
                               className="gap-2 bg-success"
-                              onClick={() => handleApprove(seller.businessName)}
+                              disabled={seller.status !== "pending"}
+                              onClick={() => handleApprove(seller.id)}
                             >
                               <CheckCircle className="h-4 w-4" />
-                              Approve
+                              {seller.status === "approved" ? "Approved" : "Approve"}
                             </Button>
                             <Button 
                               variant="destructive" 
                               size="sm"
                               className="gap-2"
-                              onClick={() => handleReject(seller.businessName)}
+                              disabled={seller.status !== "pending"}
+                              onClick={() => handleReject(seller.id)}
                             >
                               <XCircle className="h-4 w-4" />
-                              Reject
+                              {seller.status === "rejected" ? "Rejected" : "Reject"}
                             </Button>
                           </div>
                         </div>
@@ -266,9 +352,54 @@ const AdminDashboard = () => {
                 <CardDescription>View and manage customer accounts</CardDescription>
               </CardHeader>
               <CardContent>
-                <p className="text-muted-foreground">
-                  Customer list and management interface would be displayed here
-                </p>
+                <div className="space-y-4">
+                  {mockCustomers.map((customer) => (
+                    <Card key={customer.id} className="shadow-card">
+                      <CardContent className="p-4">
+                        <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+                          <div className="flex-1">
+                            <div className="flex items-center gap-2 mb-1">
+                              <span className="font-semibold">{customer.name}</span>
+                              <Badge className={customer.status === "Active" ? "bg-success" : "bg-muted"}>
+                                {customer.status}
+                              </Badge>
+                            </div>
+                            <p className="text-sm text-muted-foreground mb-1">
+                              {customer.email}
+                            </p>
+                            <p className="text-sm text-muted-foreground">
+                              Orders: {customer.orders} • Total Spent: ${customer.totalSpent.toFixed(2)}
+                            </p>
+                          </div>
+                          <div className="flex gap-2">
+                            <Button
+                              variant="outline"
+                              size="sm"
+                              onClick={() =>
+                                setSelectedCustomer(customer)
+                              }
+                            >
+                              View Details
+                            </Button>
+                            <Button
+                              variant="outline"
+                              size="sm"
+                              onClick={() =>
+                                setSelectedCustomerOrders({
+                                  customerName: customer.name,
+                                  customerId: customer.id,
+                                  orders: getOrdersByCustomer(customer.id),
+                                })
+                              }
+                            >
+                              View Orders
+                            </Button>
+                          </div>
+                        </div>
+                      </CardContent>
+                    </Card>
+                  ))}
+                </div>
               </CardContent>
             </Card>
           </TabsContent>
@@ -282,7 +413,7 @@ const AdminDashboard = () => {
               </CardHeader>
               <CardContent>
                 <div className="space-y-4">
-                  {mockShipments.map((shipment) => (
+                  {shipments.map((shipment) => (
                     <Card key={shipment.id} className="shadow-card">
                       <CardContent className="p-4">
                         <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
@@ -298,8 +429,39 @@ const AdminDashboard = () => {
                             </p>
                           </div>
                           <div className="flex gap-2">
-                            <Button variant="outline" size="sm">View Details</Button>
-                            <Button variant="default" size="sm">Update Status</Button>
+                            <Button
+                              variant="outline"
+                              size="sm"
+                              onClick={() =>
+                                setSelectedShipmentId(shipment.id)
+                              }
+                            >
+                              View Details
+                            </Button>
+                            <Button
+                              variant="default"
+                              size="sm"
+                              onClick={() => {
+                                setShipments((prev) =>
+                                  prev.map((s) =>
+                                    s.id === shipment.id
+                                      ? {
+                                          ...s,
+                                          status:
+                                            s.status === "New"
+                                              ? "Processing"
+                                              : s.status === "Processing"
+                                              ? "In Transit"
+                                              : "Delivered",
+                                        }
+                                      : s
+                                  )
+                                );
+                                toast.success(`Shipment ${shipment.id} status updated`);
+                              }}
+                            >
+                              Update Status
+                            </Button>
                           </div>
                         </div>
                       </CardContent>
@@ -311,6 +473,172 @@ const AdminDashboard = () => {
           </TabsContent>
         </Tabs>
       </div>
+
+      <Dialog
+        open={!!selectedShipmentId}
+        onOpenChange={(open) => !open && setSelectedShipmentId(null)}
+      >
+        <DialogContent>
+          {selectedShipmentId && (
+            <>
+              {(() => {
+                const shipment = shipments.find((s) => s.id === selectedShipmentId);
+                if (!shipment) return null;
+                return (
+                  <>
+                    <DialogHeader>
+                      <DialogTitle>Shipment {shipment.id}</DialogTitle>
+                      <DialogDescription>
+                        {shipment.product} • {shipment.marketplace}
+                      </DialogDescription>
+                    </DialogHeader>
+                    <div className="mt-3 space-y-2 text-sm">
+                      <div className="flex justify-between">
+                        <span className="text-muted-foreground">Customer</span>
+                        <span className="font-medium">{shipment.customer}</span>
+                      </div>
+                      <div className="flex justify-between">
+                        <span className="text-muted-foreground">Status</span>
+                        <span className="font-medium">{shipment.status}</span>
+                      </div>
+                      <div className="flex justify-between">
+                        <span className="text-muted-foreground">Payment</span>
+                        <span className="font-medium">{shipment.payment}</span>
+                      </div>
+                      <div className="flex justify-between">
+                        <span className="text-muted-foreground">Requested On</span>
+                        <span className="font-medium">{shipment.date}</span>
+                      </div>
+                    </div>
+                  </>
+                );
+              })()}
+            </>
+          )}
+        </DialogContent>
+      </Dialog>
+
+      <Dialog open={!!selectedSeller} onOpenChange={(open) => !open && setSelectedSeller(null)}>
+        <DialogContent>
+          {selectedSeller && (
+            <>
+              <DialogHeader>
+                <DialogTitle>{selectedSeller.businessName}</DialogTitle>
+                <DialogDescription>Seller application details</DialogDescription>
+              </DialogHeader>
+              <div className="mt-3 space-y-2 text-sm">
+                <div className="flex justify-between">
+                  <span className="text-muted-foreground">Contact Person</span>
+                  <span className="font-medium">{selectedSeller.contactPerson}</span>
+                </div>
+                <div className="flex justify-between">
+                  <span className="text-muted-foreground">Email</span>
+                  <span className="font-medium">{selectedSeller.email}</span>
+                </div>
+                <div className="flex justify-between">
+                  <span className="text-muted-foreground">Phone</span>
+                  <span className="font-medium">{selectedSeller.phone}</span>
+                </div>
+                <div className="flex justify-between">
+                  <span className="text-muted-foreground">Applied On</span>
+                  <span className="font-medium">{selectedSeller.date}</span>
+                </div>
+                <div className="flex justify-between">
+                  <span className="text-muted-foreground">Status</span>
+                  <span className="font-medium capitalize">{selectedSeller.status}</span>
+                </div>
+              </div>
+            </>
+          )}
+        </DialogContent>
+      </Dialog>
+
+      <Dialog
+        open={!!selectedCustomer}
+        onOpenChange={(open) => !open && setSelectedCustomer(null)}
+      >
+        <DialogContent>
+          {selectedCustomer && (
+            <>
+              <DialogHeader>
+                <DialogTitle>{selectedCustomer.name}</DialogTitle>
+                <DialogDescription>Customer profile overview</DialogDescription>
+              </DialogHeader>
+              <div className="mt-3 space-y-2 text-sm">
+                <div className="flex justify-between">
+                  <span className="text-muted-foreground">Email</span>
+                  <span className="font-medium">{selectedCustomer.email}</span>
+                </div>
+                <div className="flex justify-between">
+                  <span className="text-muted-foreground">Status</span>
+                  <span className="font-medium">{selectedCustomer.status}</span>
+                </div>
+                <div className="flex justify-between">
+                  <span className="text-muted-foreground">Total Orders</span>
+                  <span className="font-medium">{selectedCustomer.orders}</span>
+                </div>
+                <div className="flex justify-between">
+                  <span className="text-muted-foreground">Total Spent</span>
+                  <span className="font-medium">
+                    ${selectedCustomer.totalSpent.toFixed(2)}
+                  </span>
+                </div>
+              </div>
+            </>
+          )}
+        </DialogContent>
+      </Dialog>
+
+      <Dialog
+        open={!!selectedCustomerOrders}
+        onOpenChange={(open) => !open && setSelectedCustomerOrders(null)}
+      >
+        <DialogContent>
+          {selectedCustomerOrders && (
+            <>
+              <DialogHeader>
+                <DialogTitle>
+                  Orders for {selectedCustomerOrders.customerName}
+                </DialogTitle>
+                <DialogDescription>
+                  Customer ID: {selectedCustomerOrders.customerId}
+                </DialogDescription>
+              </DialogHeader>
+              {selectedCustomerOrders.orders.length === 0 ? (
+                <p className="text-sm text-muted-foreground mt-2">
+                  This customer has no orders yet.
+                </p>
+              ) : (
+                <div className="space-y-3 mt-3 max-h-80 overflow-y-auto">
+                  {selectedCustomerOrders.orders.map((order) => (
+                    <div
+                      key={order.id}
+                      className="border rounded-md px-3 py-2 space-y-1"
+                    >
+                      <div className="flex justify-between items-center">
+                        <div className="font-medium">{order.id}</div>
+                        <Badge className="bg-muted text-xs">
+                          {order.status}
+                        </Badge>
+                      </div>
+                      <p className="text-xs text-muted-foreground">
+                        Date: {order.date} • Items:{" "}
+                        {order.items.reduce((sum, i) => sum + i.quantity, 0)} •
+                        Total: ${order.total.toFixed(2)}
+                      </p>
+                      <p className="text-xs text-muted-foreground">
+                        {order.items[0]?.productName}
+                        {order.items.length > 1 &&
+                          ` + ${order.items.length - 1} more`}
+                      </p>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </>
+          )}
+        </DialogContent>
+      </Dialog>
     </div>
   );
 };

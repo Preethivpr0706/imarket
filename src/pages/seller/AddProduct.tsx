@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useRef } from "react";
 import { Header } from "@/components/Header";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -19,6 +19,8 @@ const AddProduct = () => {
   const [returnAvailable, setReturnAvailable] = useState(true);
   const [specifications, setSpecifications] = useState([{ key: "", value: "" }]);
   const [features, setFeatures] = useState([""]);
+  const [images, setImages] = useState<FileList | null>(null);
+  const fileInputRef = useRef<HTMLInputElement | null>(null);
 
   const [formData, setFormData] = useState({
     productName: "",
@@ -401,9 +403,34 @@ const AddProduct = () => {
                 <div className="border-2 border-dashed rounded-lg p-8 text-center">
                   <Upload className="h-12 w-12 mx-auto text-muted-foreground mb-4" />
                   <p className="text-muted-foreground mb-2">Drag & drop images here or click to browse</p>
-                  <Button type="button" variant="outline" size="sm">
+                  <input
+                    ref={fileInputRef}
+                    type="file"
+                    multiple
+                    accept="image/*"
+                    className="hidden"
+                    onChange={(e) => {
+                      setImages(e.target.files);
+                      if (e.target.files && e.target.files.length > 0) {
+                        toast.success(`${e.target.files.length} image(s) selected`);
+                      }
+                    }}
+                  />
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    onClick={() => fileInputRef.current?.click()}
+                  >
                     Choose Files
                   </Button>
+                  {images && images.length > 0 && (
+                    <ul className="mt-3 text-sm text-muted-foreground list-disc list-inside text-left">
+                      {Array.from(images).map((file) => (
+                        <li key={file.name}>{file.name}</li>
+                      ))}
+                    </ul>
+                  )}
                 </div>
               </CardContent>
             </Card>

@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Star, ShoppingBag } from "lucide-react";
 import { toast } from "sonner";
+import { addToCart } from "@/lib/inMemoryStore";
 
 // Simple reuse of the mock data from ProductList for detail view
 const allProducts = [
@@ -17,7 +18,7 @@ const allProducts = [
     category: "Electronics",
     rating: 4.5,
     inStock: true,
-    image: "https://images.pexels.com/photos/3394664/pexels-photo-3394664.jpeg",
+    image: "https://images.unsplash.com/photo-1505740420928-5e560c06d30e?w=800&h=800&fit=crop",
   },
   {
     id: 2,
@@ -27,17 +28,17 @@ const allProducts = [
     category: "Electronics",
     rating: 4.8,
     inStock: true,
-    image: "https://images.pexels.com/photos/2774062/pexels-photo-2774062.jpeg",
+    image: "https://images.unsplash.com/photo-1523275335684-37898b6baf30?w=800&h=800&fit=crop",
   },
   {
     id: 3,
-    name: "Portable Power Bank 20000mAh",
+    name: "Bluetooth Airpodes 20000mAh",
     price: 34.99,
     seller: "PowerUp Electronics",
     category: "Electronics",
     rating: 4.6,
     inStock: true,
-    image: "https://images.pexels.com/photos/3945684/pexels-photo-3945684.jpeg",
+    image: "https://images.unsplash.com/photo-1572569511254-d8f925fe2cbb?w=800&h=800&fit=crop",
   },
   {
     id: 4,
@@ -47,7 +48,7 @@ const allProducts = [
     category: "Electronics",
     rating: 4.4,
     inStock: false,
-    image: "https://images.pexels.com/photos/6898859/pexels-photo-6898859.jpeg",
+    image: "https://images.unsplash.com/photo-1587825140708-dfaf72ae4b04?w=800&h=800&fit=crop",
   },
   {
     id: 5,
@@ -57,7 +58,7 @@ const allProducts = [
     category: "Electronics",
     rating: 4.7,
     inStock: true,
-    image: "https://images.pexels.com/photos/2115257/pexels-photo-2115257.jpeg",
+    image: "https://images.unsplash.com/photo-1541140532154-b024d705b90a?w=800&h=800&fit=crop",
   },
   {
     id: 6,
@@ -67,7 +68,7 @@ const allProducts = [
     category: "Electronics",
     rating: 4.3,
     inStock: true,
-    image: "https://images.pexels.com/photos/5082564/pexels-photo-5082564.jpeg",
+    image: "https://images.unsplash.com/photo-1527864550417-7fd91fc51a46?w=800&h=800&fit=crop",
   },
   {
     id: 7,
@@ -77,7 +78,7 @@ const allProducts = [
     category: "Accessories",
     rating: 4.5,
     inStock: true,
-    image: "https://images.pexels.com/photos/325153/pexels-photo-325153.jpeg",
+    image: "https://images.unsplash.com/photo-1591488320449-011701bb6704?w=800&h=800&fit=crop",
   },
   {
     id: 8,
@@ -87,7 +88,7 @@ const allProducts = [
     category: "Accessories",
     rating: 4.6,
     inStock: true,
-    image: "https://images.pexels.com/photos/834949/pexels-photo-834949.jpeg",
+    image: "https://images.unsplash.com/photo-1526738549149-8e07eca6c147?w=800&h=800&fit=crop",
   },
 ];
 
@@ -106,6 +107,8 @@ const ProductDetails = () => {
   };
 
   const handleAddToCart = () => {
+    if (!product) return;
+    addToCart(product.id, 1);
     toast.success("Added to cart");
     navigate("/customer/cart");
   };
@@ -161,7 +164,7 @@ const ProductDetails = () => {
                   ${product.price}
                 </div>
                 <p className="text-sm text-muted-foreground">
-                  This is a demo product for showcasing the iMarket experience. In
+                  This is a placeholder product for showcasing the iMarket experience. In
                   a real app, this section would include detailed descriptions,
                   specifications, and shipping information.
                 </p>

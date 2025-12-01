@@ -14,6 +14,15 @@ import { toast } from "sonner";
 const SellerRegister = () => {
   const navigate = useNavigate();
   const [agreed, setAgreed] = useState(false);
+  const [documents, setDocuments] = useState<{
+    businessProof: File | null;
+    idProof: File | null;
+    taxProof: File | null;
+  }>({
+    businessProof: null,
+    idProof: null,
+    taxProof: null,
+  });
   const [formData, setFormData] = useState({
     businessName: "",
     businessType: "",
@@ -44,6 +53,11 @@ const SellerRegister = () => {
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     
+    if (!documents.businessProof || !documents.idProof) {
+      toast.error("Please upload at least business registration proof and ID proof");
+      return;
+    }
+
     if (!agreed) {
       toast.error("Please agree to terms and conditions");
       return;
@@ -283,12 +297,78 @@ const SellerRegister = () => {
                 </div>
 
                 {/* Documents Upload */}
-                <Alert>
-                  <Info className="h-4 w-4" />
-                  <AlertDescription>
-                    Document upload functionality (business registration, ID proof, etc.) would be implemented here
-                  </AlertDescription>
-                </Alert>
+                <div className="space-y-3">
+                  <h3 className="font-semibold text-lg">Documents Upload</h3>
+                  <Alert>
+                    <Info className="h-4 w-4" />
+                    <AlertDescription>
+                      Upload clear scans of your business registration, ID proof, and optional tax/GST
+                      certificate. These are used only for verification.
+                    </AlertDescription>
+                  </Alert>
+
+                  <div className="grid md:grid-cols-2 gap-4">
+                    <div className="space-y-2">
+                      <Label htmlFor="businessProof">Business Registration Proof *</Label>
+                      <Input
+                        id="businessProof"
+                        type="file"
+                        accept=".pdf,.jpg,.jpeg,.png"
+                        onChange={(e) =>
+                          setDocuments((prev) => ({
+                            ...prev,
+                            businessProof: e.target.files?.[0] ?? null,
+                          }))
+                        }
+                      />
+                      {documents.businessProof && (
+                        <p className="text-xs text-muted-foreground">
+                          Selected: {documents.businessProof.name}
+                        </p>
+                      )}
+                    </div>
+
+                    <div className="space-y-2">
+                      <Label htmlFor="idProof">ID Proof (Owner/Director) *</Label>
+                      <Input
+                        id="idProof"
+                        type="file"
+                        accept=".pdf,.jpg,.jpeg,.png"
+                        onChange={(e) =>
+                          setDocuments((prev) => ({
+                            ...prev,
+                            idProof: e.target.files?.[0] ?? null,
+                          }))
+                        }
+                      />
+                      {documents.idProof && (
+                        <p className="text-xs text-muted-foreground">
+                          Selected: {documents.idProof.name}
+                        </p>
+                      )}
+                    </div>
+                  </div>
+
+                  <div className="space-y-2">
+                    <Label htmlFor="taxProof">Tax / GST Certificate (Optional)</Label>
+                    <Input
+                      id="taxProof"
+                      type="file"
+                      accept=".pdf,.jpg,.jpeg,.png"
+                      onChange={(e) =>
+                        setDocuments((prev) => ({
+                          ...prev,
+                          taxProof: e.target.files?.[0] ?? null,
+                        }))
+                      }
+                    />
+                    {documents.taxProof && (
+                      <p className="text-xs text-muted-foreground">
+                        Selected: {documents.taxProof.name}
+                      </p>
+                    )}
+                  </div>
+                </div>
 
                 {/* Terms Agreement */}
                 <div className="flex items-center space-x-2">

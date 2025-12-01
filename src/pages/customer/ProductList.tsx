@@ -8,89 +8,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { ShoppingBag, Search, Filter, Star } from "lucide-react";
 import { Link, useNavigate } from "react-router-dom";
 import { toast } from "sonner";
-
-const mockProducts = [
-  {
-    id: 1,
-    name: "Wireless Bluetooth Headphones",
-    price: 49.99,
-    seller: "TechGear Store",
-    category: "Electronics",
-    rating: 4.5,
-    inStock: true,
-    image: "https://images.pexels.com/photos/3394664/pexels-photo-3394664.jpeg",
-  },
-  {
-    id: 2,
-    name: "Smart Fitness Watch",
-    price: 129.99,
-    seller: "FitLife Co.",
-    category: "Electronics",
-    rating: 4.8,
-    inStock: true,
-    image: "https://images.pexels.com/photos/2774062/pexels-photo-2774062.jpeg",
-  },
-  {
-    id: 3,
-    name: "Portable Power Bank 20000mAh",
-    price: 34.99,
-    seller: "PowerUp Electronics",
-    category: "Electronics",
-    rating: 4.6,
-    inStock: true,
-    image: "https://images.pexels.com/photos/3945684/pexels-photo-3945684.jpeg",
-  },
-  {
-    id: 4,
-    name: "HD Webcam 1080p",
-    price: 59.99,
-    seller: "Vision Tech",
-    category: "Electronics",
-    rating: 4.4,
-    inStock: false,
-    image: "https://images.pexels.com/photos/6898859/pexels-photo-6898859.jpeg",
-  },
-  {
-    id: 5,
-    name: "Mechanical Gaming Keyboard",
-    price: 89.99,
-    seller: "GamePro Store",
-    category: "Electronics",
-    rating: 4.7,
-    inStock: true,
-    image: "https://images.pexels.com/photos/2115257/pexels-photo-2115257.jpeg",
-  },
-  {
-    id: 6,
-    name: "Wireless Mouse",
-    price: 24.99,
-    seller: "TechGear Store",
-    category: "Electronics",
-    rating: 4.3,
-    inStock: true,
-    image: "https://images.pexels.com/photos/5082564/pexels-photo-5082564.jpeg",
-  },
-  {
-    id: 7,
-    name: "USB-C Hub 7-in-1",
-    price: 39.99,
-    seller: "TechGear Store",
-    category: "Accessories",
-    rating: 4.5,
-    inStock: true,
-    image: "https://images.pexels.com/photos/325153/pexels-photo-325153.jpeg",
-  },
-  {
-    id: 8,
-    name: "Laptop Stand Aluminum",
-    price: 44.99,
-    seller: "WorkSpace Pro",
-    category: "Accessories",
-    rating: 4.6,
-    inStock: true,
-    image: "https://images.pexels.com/photos/834949/pexels-photo-834949.jpeg",
-  },
-];
+import { getAllProducts } from "@/lib/inMemoryStore";
 
 const ProductList = () => {
   const navigate = useNavigate();
@@ -103,7 +21,9 @@ const ProductList = () => {
     navigate("/");
   };
 
-  const filteredProducts = mockProducts.filter((product) => {
+  const products = getAllProducts();
+
+  const filteredProducts = products.filter((product) => {
     const matchesSearch =
       product.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
       product.seller.toLowerCase().includes(searchQuery.toLowerCase());

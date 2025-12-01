@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useRef } from "react";
 import { Header } from "@/components/Header";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -10,6 +10,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Calculator, Package } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { toast } from "sonner";
+import { addShipment } from "@/lib/inMemoryStore";
 
 const ForwardShipmentRequest = () => {
   const navigate = useNavigate();
@@ -17,6 +18,17 @@ const ForwardShipmentRequest = () => {
   const [estimatedCost, setEstimatedCost] = useState(0);
   const [estimatedDays, setEstimatedDays] = useState("7-10");
   const [useRegisteredAddress, setUseRegisteredAddress] = useState(true);
+  const [deliveryAddress, setDeliveryAddress] = useState({
+    fullName: "",
+    line1: "",
+    line2: "",
+    city: "",
+    state: "",
+    postalCode: "",
+    country: "",
+  });
+  const [documents, setDocuments] = useState<FileList | null>(null);
+  const fileInputRef = useRef<HTMLInputElement | null>(null);
 
   const [formData, setFormData] = useState({
     marketplace: "",
@@ -68,6 +80,18 @@ const ForwardShipmentRequest = () => {
       toast.error("Please calculate shipping cost first");
       return;
     }
+
+    // Create a simple in-memory shipment record so that
+    // the Track Shipment screens have sample data to show.
+    addShipment({
+      id: `SHIP-${Math.floor(1000 + Math.random() * 9000)}`,
+      date: new Date().toISOString().slice(0, 10),
+      product: formData.productName || "Forwarded Shipment",
+      origin: formData.marketplace || "International Store",
+      status: "New",
+      cost: estimatedCost || 20,
+      days: estimatedDays,
+    });
 
     toast.success("Forward shipment request submitted successfully!");
     navigate("/customer/dashboard");
@@ -303,9 +327,126 @@ const ForwardShipmentRequest = () => {
                 </div>
                 
                 {!useRegisteredAddress && (
-                  <p className="text-sm text-muted-foreground">
-                    (New address entry would be shown here)
-                  </p>
+                  <div className="space-y-3">
+                    <div className="space-y-2">
+                      <Label htmlFor="fullName">Full Name *</Label>
+                      <Input
+                        id="fullName"
+                        value={deliveryAddress.fullName}
+                        onChange={(e) =>
+                          setDeliveryAddress({ ...deliveryAddress, fullName: e.target.value })
+                        }
+                        required
+                      />
+                    </div>
+                    <div className="space-y-2">
+                      <Label htmlFor="address1">Address Line 1 *</Label>
+                      <Input
+                        id="address1"
+                        value={deliveryAddress.line1}
+                        onChange={(e) =>
+                          setDeliveryAddress({ ...deliveryAddress, line1: e.target.value })
+                        }
+                        required
+                      />
+                    </div>
+                    <div className="space-y-2">
+                      <Label htmlFor="address2">Address Line 2</Label>
+                      <Input
+                        id="address2"
+                        value={deliveryAddress.line2}
+                        onChange={(e) =>
+                          setDeliveryAddress({ ...deliveryAddress, line2: e.target.value })
+                        }
+                      />
+                    </div>
+                    <div className="grid md:grid-cols-2 gap-4">
+                      <div className="space-y-2">
+                        <Label htmlFor="city">City *</Label>
+                        <Input
+                          id="city"
+                          value={deliveryAddress.city}
+                          onChange={(e) =>
+                            setDeliveryAddress({ ...deliveryAddress, city: e.target.value })
+                          }
+                          required
+                        />
+                      </div>
+                      <div className="space-y-2">
+                        <Label htmlFor="state">State *</Label>
+                        <Input
+                          id="state"
+                          value={deliveryAddress.state}
+                          onChange={(e) =>
+                            setDeliveryAddress({ ...deliveryAddress, state: e.target.value })
+                          }
+                          required
+                        />
+                      </div>
+                    </div>
+                    <div className="grid md:grid-cols-2 gap-4">
+                      <div className="space-y-2">
+                        <Label htmlFor="postalCode">Postal Code *</Label>
+                        <Input
+                          id="postalCode"
+                          value={deliveryAddress.postalCode}
+                          onChange={(e) =>
+                            setDeliveryAddress({ ...deliveryAddress, postalCode: e.target.value })
+                          }
+                          required
+                        />
+                      </div>
+                      <div className="space-y-2">
+                        <Label htmlFor="country">Country *</Label>
+                        <Input
+                          id="country"
+                          value={deliveryAddress.country}
+                          onChange={(e) =>
+                            setDeliveryAddress({ ...deliveryAddress, country: e.target.value })
+                          }
+                          required
+                        />
+                      </div>
+                    </div>
+                  </div>
+                )}
+              </CardContent>
+            </Card>
+
+            {/* Document Upload */}
+            <Card>
+              <CardHeader>
+                <CardTitle>Documents</CardTitle>
+                <CardDescription>
+                  Upload invoice or order confirmation for faster processing
+                </CardDescription>
+              </CardHeader>
+              <CardContent className="space-y-3">
+                <input
+                  ref={fileInputRef}
+                  type="file"
+                  className="hidden"
+                  multiple
+                  onChange={(e) => {
+                    setDocuments(e.target.files);
+                    if (e.target.files && e.target.files.length > 0) {
+                      toast.success(`${e.target.files.length} document(s) selected`);
+                    }
+                  }}
+                />
+                <Button
+                  type="button"
+                  variant="outline"
+                  onClick={() => fileInputRef.current?.click()}
+                >
+                  Upload Documents
+                </Button>
+                {documents && documents.length > 0 && (
+                  <ul className="text-sm text-muted-foreground list-disc list-inside">
+                    {Array.from(documents).map((file) => (
+                      <li key={file.name}>{file.name}</li>
+                    ))}
+                  </ul>
                 )}
               </CardContent>
             </Card>
