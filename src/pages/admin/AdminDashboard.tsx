@@ -7,6 +7,8 @@ import { Badge } from "@/components/ui/badge";
 import { Users, Store, Package, TrendingUp, CheckCircle, XCircle, Eye } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { toast } from "sonner";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Label } from "@/components/ui/label";
 import {
   Dialog,
   DialogContent,
@@ -428,7 +430,7 @@ const AdminDashboard = () => {
                               Customer: {shipment.customer} • From: {shipment.marketplace} • Date: {shipment.date}
                             </p>
                           </div>
-                          <div className="flex gap-2">
+                          <div className="flex gap-2 items-center">
                             <Button
                               variant="outline"
                               size="sm"
@@ -438,30 +440,32 @@ const AdminDashboard = () => {
                             >
                               View Details
                             </Button>
-                            <Button
-                              variant="default"
-                              size="sm"
-                              onClick={() => {
-                                setShipments((prev) =>
-                                  prev.map((s) =>
-                                    s.id === shipment.id
-                                      ? {
-                                          ...s,
-                                          status:
-                                            s.status === "New"
-                                              ? "Processing"
-                                              : s.status === "Processing"
-                                              ? "In Transit"
-                                              : "Delivered",
-                                        }
-                                      : s
-                                  )
-                                );
-                                toast.success(`Shipment ${shipment.id} status updated`);
-                              }}
-                            >
-                              Update Status
-                            </Button>
+                            <div className="flex flex-col gap-1 min-w-[140px]">
+                              <Label className="text-xs text-muted-foreground">Status</Label>
+                              <Select
+                                value={shipment.status}
+                                onValueChange={(newStatus) => {
+                                  setShipments((prev) =>
+                                    prev.map((s) =>
+                                      s.id === shipment.id
+                                        ? { ...s, status: newStatus }
+                                        : s
+                                    )
+                                  );
+                                  toast.success(`Shipment ${shipment.id} status updated to ${newStatus}`);
+                                }}
+                              >
+                                <SelectTrigger className="h-8 text-xs">
+                                  <SelectValue />
+                                </SelectTrigger>
+                                <SelectContent>
+                                  <SelectItem value="New">New</SelectItem>
+                                  <SelectItem value="Processing">Processing</SelectItem>
+                                  <SelectItem value="In Transit">In Transit</SelectItem>
+                                  <SelectItem value="Delivered">Delivered</SelectItem>
+                                </SelectContent>
+                              </Select>
+                            </div>
                           </div>
                         </div>
                       </CardContent>

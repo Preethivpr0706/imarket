@@ -1,7 +1,7 @@
 import { useMemo, useState } from "react";
 import { Header } from "@/components/Header";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Badge } from "@/components/ui/badge";
 import {
@@ -11,9 +11,11 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { Package, ShoppingBag, Truck, FileText, Star, ShoppingCart } from "lucide-react";
+import { Package, ShoppingBag, Truck, FileText, Star, ShoppingCart, Globe, Copy } from "lucide-react";
 import { Link, useNavigate } from "react-router-dom";
 import { toast } from "sonner";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Label } from "@/components/ui/label";
 
 const mockOrders = [
   { id: "ORD-001", date: "2025-11-15", product: "Wireless Headphones", quantity: 1, total: 49.99, status: "Delivered", seller: "TechGear Store" },
@@ -27,6 +29,8 @@ const CustomerDashboard = () => {
   const navigate = useNavigate();
   const [activeTab, setActiveTab] = useState("browse");
   const [selectedOrder, setSelectedOrder] = useState<Order | null>(null);
+  const [warehouseCountry, setWarehouseCountry] = useState("");
+  const [warehouseAddress, setWarehouseAddress] = useState("");
 
   const handleLogout = () => {
     toast.success("Logged out successfully");
@@ -44,6 +48,29 @@ const CustomerDashboard = () => {
     return colors[status] || "bg-muted";
   };
 
+  const handleWarehouseCountryChange = (countryCode: string) => {
+    setWarehouseCountry(countryCode);
+
+    // Simple mock mapping of warehouse addresses by country
+    const addressMap: Record<string, string> = {
+      "us": "iMarket US Warehouse, 123 Commerce Way, Newark, NJ 07114, USA",
+      "uk": "iMarket UK Warehouse, 45 Global Trade Park, London NW10 0PX, United Kingdom",
+      "de": "iMarket EU Warehouse, 9 Logistikstrasse, 20457 Hamburg, Germany",
+    };
+
+    setWarehouseAddress(addressMap[countryCode] || "");
+  };
+
+  const handleCopyWarehouseAddress = async () => {
+    if (!warehouseAddress) return;
+    try {
+      await navigator.clipboard.writeText(warehouseAddress);
+      toast.success("Warehouse address copied to clipboard");
+    } catch {
+      toast.error("Unable to copy address");
+    }
+  };
+
   const orders = useMemo(() => getOrdersByCustomer(1), []);
 
   return (
@@ -57,7 +84,7 @@ const CustomerDashboard = () => {
         </div>
 
         <Tabs value={activeTab} onValueChange={setActiveTab} className="space-y-6">
-          <TabsList className="grid w-full grid-cols-4 lg:w-auto lg:inline-grid">
+          <TabsList className="grid w-full grid-cols-5 lg:w-auto lg:inline-grid">
             <TabsTrigger value="browse" className="gap-2">
               <ShoppingBag className="h-4 w-4" />
               <span className="hidden sm:inline">Browse</span>
@@ -69,6 +96,10 @@ const CustomerDashboard = () => {
             <TabsTrigger value="shipments" className="gap-2">
               <Package className="h-4 w-4" />
               <span className="hidden sm:inline">Shipments</span>
+            </TabsTrigger>
+            <TabsTrigger value="global" className="gap-2">
+              <Globe className="h-4 w-4" />
+              <span className="hidden sm:inline">Global Shipments</span>
             </TabsTrigger>
             <TabsTrigger value="forward" className="gap-2">
               <Truck className="h-4 w-4" />
@@ -192,6 +223,59 @@ const CustomerDashboard = () => {
                     </Card>
                   ))}
                 </div>
+              </CardContent>
+            </Card>
+          </TabsContent>
+
+          {/* Global Shipments Tab */}
+          <TabsContent value="global" className="space-y-6">
+            <Card>
+              <CardHeader>
+                <CardTitle>Global Shipments Warehouse Address</CardTitle>
+                <CardDescription>
+                  Select a country to view the warehouse address for your global shipments
+                </CardDescription>
+              </CardHeader>
+              <CardContent className="space-y-4">
+                <div className="space-y-2">
+                  <Label htmlFor="warehouseCountry">Select Country *</Label>
+                  <Select
+                    value={warehouseCountry}
+                    onValueChange={(value) => handleWarehouseCountryChange(value)}
+                  >
+                    <SelectTrigger className="bg-background">
+                      <SelectValue placeholder="Select country" />
+                    </SelectTrigger>
+                    <SelectContent className="bg-popover">
+                      <SelectItem value="us">United States</SelectItem>
+                      <SelectItem value="uk">United Kingdom</SelectItem>
+                      <SelectItem value="de">Germany (EU)</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
+                {warehouseAddress && (
+                  <div className="space-y-2">
+                    <Label>Warehouse Address</Label>
+                    <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-2 md:gap-4 rounded-md border bg-muted/30 px-3 py-2 text-sm">
+                      <span className="flex-1 break-words">{warehouseAddress}</span>
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="sm"
+                        className="mt-1 md:mt-0 shrink-0"
+                        onClick={handleCopyWarehouseAddress}
+                      >
+                        <Copy className="h-4 w-4 mr-1" />
+                        Copy
+                      </Button>
+                    </div>
+                  </div>
+                )}
+                {!warehouseAddress && (
+                  <p className="text-sm text-muted-foreground">
+                    Please select a country to view the warehouse address
+                  </p>
+                )}
               </CardContent>
             </Card>
           </TabsContent>

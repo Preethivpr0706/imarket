@@ -65,6 +65,13 @@ const featuredProducts = [
 ];
 
 const Index = () => {
+  const scrollToFeaturedProducts = () => {
+    const featuredSection = document.getElementById("featured-products");
+    if (featuredSection) {
+      featuredSection.scrollIntoView({ behavior: "smooth", block: "start" });
+    }
+  };
+
   return (
     <div className="min-h-screen bg-background">
       <Header />
@@ -80,8 +87,8 @@ const Index = () => {
               Your complete e-commerce solution with international forward shipping services
             </p>
             <div className="flex flex-col sm:flex-row gap-4">
-              <Button size="lg" variant="secondary" asChild className="shadow-elevated">
-                <Link to="/customer/register">Start Shopping</Link>
+              <Button size="lg" variant="secondary" className="shadow-elevated" onClick={scrollToFeaturedProducts}>
+                Start Shopping
               </Button>
               <Button size="lg" variant="outline" asChild className="bg-white/10 backdrop-blur border-white/20 hover:bg-white/20 text-white">
                 <Link to="/seller/register">Become a Seller</Link>
@@ -147,7 +154,7 @@ const Index = () => {
       </section>
 
       {/* Featured Products */}
-      <section className="py-16">
+      <section id="featured-products" className="py-16">
         <div className="container">
           <div className="flex justify-between items-center mb-8">
             <div>

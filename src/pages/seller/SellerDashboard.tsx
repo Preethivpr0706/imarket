@@ -8,6 +8,8 @@ import { Switch } from "@/components/ui/switch";
 import { Package, Plus, ShoppingBag, DollarSign, TrendingUp, Edit, Eye, Trash2 } from "lucide-react";
 import { Link, useNavigate } from "react-router-dom";
 import { toast } from "sonner";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Label } from "@/components/ui/label";
 import {
   Dialog,
   DialogContent,
@@ -253,30 +255,32 @@ const SellerDashboard = () => {
                           </div>
                           <div className="flex items-center gap-4">
                             <span className="text-lg font-bold text-primary">${order.total}</span>
-                            <Button
-                              variant="outline"
-                              size="sm"
-                              onClick={() => {
-                                setOrders((prev) =>
-                                  prev.map((o) =>
-                                    o.id === order.id
-                                      ? {
-                                          ...o,
-                                          status:
-                                            o.status === "New"
-                                              ? "Processing"
-                                              : o.status === "Processing"
-                                              ? "Shipped"
-                                              : "Delivered",
-                                        }
-                                      : o
-                                  )
-                                );
-                                toast.success(`Order ${order.id} status updated`);
-                              }}
-                            >
-                              Update Status
-                            </Button>
+                            <div className="flex flex-col gap-1 min-w-[140px]">
+                              <Label className="text-xs text-muted-foreground">Status</Label>
+                              <Select
+                                value={order.status}
+                                onValueChange={(newStatus) => {
+                                  setOrders((prev) =>
+                                    prev.map((o) =>
+                                      o.id === order.id
+                                        ? { ...o, status: newStatus }
+                                        : o
+                                    )
+                                  );
+                                  toast.success(`Order ${order.id} status updated to ${newStatus}`);
+                                }}
+                              >
+                                <SelectTrigger className="h-8 text-xs">
+                                  <SelectValue />
+                                </SelectTrigger>
+                                <SelectContent>
+                                  <SelectItem value="New">New</SelectItem>
+                                  <SelectItem value="Processing">Processing</SelectItem>
+                                  <SelectItem value="Shipped">Shipped</SelectItem>
+                                  <SelectItem value="Delivered">Delivered</SelectItem>
+                                </SelectContent>
+                              </Select>
+                            </div>
                           </div>
                         </div>
                       </CardContent>

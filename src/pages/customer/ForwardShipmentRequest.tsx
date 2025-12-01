@@ -7,7 +7,7 @@ import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Textarea } from "@/components/ui/textarea";
-import { Calculator, Package } from "lucide-react";
+import { Calculator, Copy, Package } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { toast } from "sonner";
 import { addShipment } from "@/lib/inMemoryStore";
@@ -28,6 +28,8 @@ const ForwardShipmentRequest = () => {
     country: "",
   });
   const [documents, setDocuments] = useState<FileList | null>(null);
+  const [warehouseCountry, setWarehouseCountry] = useState("");
+  const [warehouseAddress, setWarehouseAddress] = useState("");
   const fileInputRef = useRef<HTMLInputElement | null>(null);
 
   const [formData, setFormData] = useState({
@@ -56,6 +58,30 @@ const ForwardShipmentRequest = () => {
       [name]: value,
     });
     setCalculated(false);
+  };
+
+  const handleWarehouseCountryChange = (countryCode: string) => {
+    setWarehouseCountry(countryCode);
+
+    // Simple mock mapping of warehouse addresses by country
+    const addressMap: Record<string, string> = {
+      "us": "iMarket US Warehouse, 123 Commerce Way, Newark, NJ 07114, USA",
+      "uk": "iMarket UK Warehouse, 45 Global Trade Park, London NW10 0PX, United Kingdom",
+      "de": "iMarket EU Warehouse, 9 Logistikstrasse, 20457 Hamburg, Germany",
+    };
+
+    setWarehouseAddress(addressMap[countryCode] || "");
+    setCalculated(false);
+  };
+
+  const handleCopyWarehouseAddress = async () => {
+    if (!warehouseAddress) return;
+    try {
+      await navigator.clipboard.writeText(warehouseAddress);
+      toast.success("Warehouse address copied");
+    } catch {
+      toast.error("Unable to copy address");
+    }
   };
 
   const calculateShipping = () => {
@@ -167,23 +193,44 @@ const ForwardShipmentRequest = () => {
             {/* Consolidation Center */}
             <Card>
               <CardHeader>
-                <CardTitle>Consolidation Center Details</CardTitle>
-                <CardDescription>Where your package will be received</CardDescription>
+                <CardTitle>Consolidation Country & Warehouse</CardTitle>
+                <CardDescription>Select the country to see the nearest warehouse address</CardDescription>
               </CardHeader>
               <CardContent className="space-y-4">
                 <div className="space-y-2">
-                  <Label htmlFor="consolidationCenter">Consolidation Center *</Label>
-                  <Select value={formData.consolidationCenter} onValueChange={(value) => handleChange("consolidationCenter", value)}>
+                  <Label htmlFor="consolidationCountry">Consolidation Country *</Label>
+                  <Select
+                    value={warehouseCountry}
+                    onValueChange={(value) => handleWarehouseCountryChange(value)}
+                  >
                     <SelectTrigger className="bg-background">
-                      <SelectValue placeholder="Select center" />
+                      <SelectValue placeholder="Select country" />
                     </SelectTrigger>
                     <SelectContent className="bg-popover">
-                      <SelectItem value="us-ny">US - New York Center</SelectItem>
-                      <SelectItem value="us-ca">US - California Center</SelectItem>
-                      <SelectItem value="uk-ldn">UK - London Center</SelectItem>
+                      <SelectItem value="us">United States</SelectItem>
+                      <SelectItem value="uk">United Kingdom</SelectItem>
+                      <SelectItem value="de">Germany (EU)</SelectItem>
                     </SelectContent>
                   </Select>
                 </div>
+                {warehouseAddress && (
+                  <div className="space-y-2">
+                    <Label>Warehouse Address</Label>
+                    <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-2 md:gap-4 rounded-md border bg-muted/30 px-3 py-2 text-sm">
+                      <span className="flex-1 break-words">{warehouseAddress}</span>
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="sm"
+                        className="mt-1 md:mt-0 shrink-0"
+                        onClick={handleCopyWarehouseAddress}
+                      >
+                        <Copy className="h-4 w-4 mr-1" />
+                        Copy
+                      </Button>
+                    </div>
+                  </div>
+                )}
               </CardContent>
             </Card>
 
