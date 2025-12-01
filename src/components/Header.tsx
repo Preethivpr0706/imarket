@@ -29,19 +29,21 @@ export const Header = ({ userRole, userName, onLogout, tabs }: HeaderProps) => {
 
   return (
     <header className="sticky top-0 z-50 w-full border-b bg-card/95 backdrop-blur supports-[backdrop-filter]:bg-card/60">
-      <div className="container flex h-16 items-center gap-6">
-        <Link to="/" className="flex items-center gap-2 font-bold text-xl shrink-0">
-          <Package className="h-6 w-6 text-primary" />
-          <span className="bg-gradient-to-r from-primary to-accent bg-clip-text text-transparent">
-            iMarket
-          </span>
-        </Link>
+      <div className="container flex h-16 items-center justify-between">
+        <div className="flex items-center gap-6">
+          <Link to="/" className="flex items-center gap-2 font-bold text-xl shrink-0">
+            <Package className="h-6 w-6 text-primary" />
+            <span className="bg-gradient-to-r from-primary to-accent bg-clip-text text-transparent">
+              iMarket
+            </span>
+          </Link>
 
-        {tabs && (
-          <div className="flex-1 flex items-center">
-            {tabs}
-          </div>
-        )}
+          {tabs && (
+            <div className="flex items-center">
+              {tabs}
+            </div>
+          )}
+        </div>
 
         <nav className="flex items-center gap-4 shrink-0">
           {!userRole ? (
