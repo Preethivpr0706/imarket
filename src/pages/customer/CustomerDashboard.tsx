@@ -23,7 +23,7 @@ const mockOrders = [
   { id: "ORD-003", date: "2025-11-20", product: "Power Bank", quantity: 2, total: 69.98, status: "Processing", seller: "PowerUp Electronics" },
 ];
 
-import { getShipments, getOrdersByCustomer, Order } from "@/lib/inMemoryStore";
+import { getShipments, getOrdersByCustomer, Order, getAllProducts } from "@/lib/inMemoryStore";
 
 const CustomerDashboard = () => {
   const navigate = useNavigate();
@@ -72,54 +72,92 @@ const CustomerDashboard = () => {
   };
 
   const orders = useMemo(() => getOrdersByCustomer(1), []);
+  const allProducts = useMemo(() => getAllProducts(), []);
+  const featuredProducts = useMemo(() => allProducts.slice(0, 6), [allProducts]);
+  const [showAllProducts, setShowAllProducts] = useState(false);
+  const displayedProducts = showAllProducts ? allProducts : featuredProducts;
+
+  const tabsListElement = (
+    <TabsList className="inline-flex h-9 items-center justify-start rounded-md bg-muted p-1 text-muted-foreground">
+      <TabsTrigger value="browse" className="gap-2">
+        <ShoppingBag className="h-4 w-4" />
+        <span className="hidden sm:inline">Browse</span>
+      </TabsTrigger>
+      <TabsTrigger value="orders" className="gap-2">
+        <ShoppingCart className="h-4 w-4" />
+        <span className="hidden sm:inline">Orders</span>
+      </TabsTrigger>
+      <TabsTrigger value="shipments" className="gap-2">
+        <Package className="h-4 w-4" />
+        <span className="hidden sm:inline">Shipments</span>
+      </TabsTrigger>
+      <TabsTrigger value="global" className="gap-2">
+        <Globe className="h-4 w-4" />
+        <span className="hidden sm:inline">Global Shipments</span>
+      </TabsTrigger>
+      <TabsTrigger value="forward" className="gap-2">
+        <Truck className="h-4 w-4" />
+        <span className="hidden sm:inline">Request Shipment</span>
+      </TabsTrigger>
+    </TabsList>
+  );
 
   return (
-    <div className="min-h-screen bg-background">
-      <Header userRole="customer" userName="John Doe" onLogout={handleLogout} />
+    <Tabs value={activeTab} onValueChange={setActiveTab} className="min-h-screen bg-background">
+      <Header userRole="customer" userName="John Doe" onLogout={handleLogout} tabs={tabsListElement} />
       
       <div className="container py-8">
-        <div className="mb-8">
-          <h1 className="text-3xl font-bold mb-2">Welcome back, John!</h1>
-          <p className="text-muted-foreground">Manage your orders, shipments, and browse products</p>
-        </div>
-
-        <Tabs value={activeTab} onValueChange={setActiveTab} className="space-y-6">
-          <TabsList className="grid w-full grid-cols-5 lg:w-auto lg:inline-grid">
-            <TabsTrigger value="browse" className="gap-2">
-              <ShoppingBag className="h-4 w-4" />
-              <span className="hidden sm:inline">Browse</span>
-            </TabsTrigger>
-            <TabsTrigger value="orders" className="gap-2">
-              <ShoppingCart className="h-4 w-4" />
-              <span className="hidden sm:inline">Orders</span>
-            </TabsTrigger>
-            <TabsTrigger value="shipments" className="gap-2">
-              <Package className="h-4 w-4" />
-              <span className="hidden sm:inline">Shipments</span>
-            </TabsTrigger>
-            <TabsTrigger value="global" className="gap-2">
-              <Globe className="h-4 w-4" />
-              <span className="hidden sm:inline">Global Shipments</span>
-            </TabsTrigger>
-            <TabsTrigger value="forward" className="gap-2">
-              <Truck className="h-4 w-4" />
-              <span className="hidden sm:inline">Request Shipment</span>
-            </TabsTrigger>
-          </TabsList>
 
           {/* Browse Products Tab */}
           <TabsContent value="browse" className="space-y-6">
-            <Card>
-              <CardHeader>
-                <CardTitle>Browse Products</CardTitle>
-              </CardHeader>
-              <CardContent>
-                <p className="text-muted-foreground mb-4">View all available products from our sellers</p>
-                <Button asChild>
-                  <Link to="/customer/products">View All Products</Link>
+            <div className="flex justify-between items-center mb-6">
+              <div>
+                <h2 className="text-3xl font-bold mb-2">Featured Products</h2>
+                <p className="text-muted-foreground">Discover amazing deals from trusted sellers</p>
+              </div>
+              {!showAllProducts && (
+                <Button variant="outline" onClick={() => setShowAllProducts(true)}>
+                  Show More
                 </Button>
-              </CardContent>
-            </Card>
+              )}
+            </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+              {displayedProducts.map((product) => (
+                <Card key={product.id} className="shadow-card hover:shadow-elevated transition-shadow overflow-hidden">
+                  <div className="aspect-square bg-secondary/40 overflow-hidden">
+                    <img
+                      src={product.image}
+                      alt={product.name}
+                      className="h-full w-full object-cover transition-transform duration-300 hover:scale-105"
+                    />
+                  </div>
+                  <CardHeader>
+                    <div className="flex justify-between items-start mb-2">
+                      <CardTitle className="text-lg line-clamp-1">{product.name}</CardTitle>
+                      {product.inStock ? (
+                        <Badge variant="default" className="bg-success">In Stock</Badge>
+                      ) : (
+                        <Badge variant="secondary">Out of Stock</Badge>
+                      )}
+                    </div>
+                    <div className="flex items-center gap-1 text-warning">
+                      <Star className="h-4 w-4 fill-current" />
+                      <span className="text-sm font-medium">{product.rating}</span>
+                    </div>
+                  </CardHeader>
+                  <CardContent>
+                    <p className="text-sm text-muted-foreground mb-3">by {product.seller}</p>
+                    <div className="flex justify-between items-center">
+                      <span className="text-2xl font-bold text-primary">${product.price}</span>
+                      <Button size="sm" asChild disabled={!product.inStock}>
+                        <Link to={`/customer/products/${product.id}`}>View Details</Link>
+                      </Button>
+                    </div>
+                  </CardContent>
+                </Card>
+              ))}
+            </div>
           </TabsContent>
 
           {/* Orders Tab */}
@@ -296,7 +334,6 @@ const CustomerDashboard = () => {
               </CardContent>
             </Card>
           </TabsContent>
-        </Tabs>
       </div>
 
       <Dialog open={!!selectedOrder} onOpenChange={(open) => !open && setSelectedOrder(null)}>
@@ -339,7 +376,7 @@ const CustomerDashboard = () => {
           )}
         </DialogContent>
       </Dialog>
-    </div>
+    </Tabs>
   );
 };
 
