@@ -127,6 +127,7 @@ const seedProducts: Product[] = [
       "https://images.unsplash.com/photo-1590658268037-6bf12165a8df?w=800&h=800&fit=crop",
       "https://images.unsplash.com/photo-1572569511254-d8f925fe2cbb?w=800&h=800&fit=crop",
     ],
+    upc: "123456789012",
     adminStatus: "approved",
   },
   {
@@ -138,6 +139,7 @@ const seedProducts: Product[] = [
     rating: 4.8,
     inStock: true,
     image: "https://images.unsplash.com/photo-1523275335684-37898b6baf30?w=800&h=800&fit=crop",
+    upc: "234567890123",
     adminStatus: "approved",
   },
   {
@@ -149,6 +151,7 @@ const seedProducts: Product[] = [
     rating: 4.6,
     inStock: true,
     image: "https://images.unsplash.com/photo-1572569511254-d8f925fe2cbb?w=800&h=800&fit=crop",
+    upc: "345678901234",
     adminStatus: "approved",
   },
   {
@@ -160,6 +163,7 @@ const seedProducts: Product[] = [
     rating: 4.4,
     inStock: false,
     image: "https://images.unsplash.com/photo-1587825140708-dfaf72ae4b04?w=800&h=800&fit=crop",
+    upc: "456789012345",
     adminStatus: "approved",
   },
   {
@@ -171,6 +175,7 @@ const seedProducts: Product[] = [
     rating: 4.7,
     inStock: true,
     image: "https://images.unsplash.com/photo-1541140532154-b024d705b90a?w=800&h=800&fit=crop",
+    upc: "567890123456",
     adminStatus: "approved",
   },
   {
@@ -182,6 +187,7 @@ const seedProducts: Product[] = [
     rating: 4.3,
     inStock: true,
     image: "https://images.unsplash.com/photo-1527864550417-7fd91fc51a46?w=800&h=800&fit=crop",
+    upc: "678901234567",
     adminStatus: "approved",
   },
   {
@@ -193,6 +199,7 @@ const seedProducts: Product[] = [
     rating: 4.5,
     inStock: true,
     image: "https://images.unsplash.com/photo-1591488320449-011701bb6704?w=800&h=800&fit=crop",
+    upc: "789012345678",
     adminStatus: "approved",
   },
   {
@@ -204,6 +211,7 @@ const seedProducts: Product[] = [
     rating: 4.6,
     inStock: true,
     image: "https://images.unsplash.com/photo-1526738549149-8e07eca6c147?w=800&h=800&fit=crop",
+    upc: "890123456789",
     adminStatus: "approved",
   },
   {
@@ -215,6 +223,7 @@ const seedProducts: Product[] = [
     rating: 4.7,
     inStock: true,
     image: "https://images.unsplash.com/photo-1527443224154-c4a3942d3acf?w=800&h=800&fit=crop",
+    upc: "901234567890",
     adminStatus: "approved",
   },
   {
@@ -226,6 +235,7 @@ const seedProducts: Product[] = [
     rating: 4.4,
     inStock: true,
     image: "https://images.unsplash.com/photo-1590658268037-6bf12165a8df?w=800&h=800&fit=crop",
+    upc: "012345678901",
     adminStatus: "approved",
   },
   {
@@ -237,6 +247,7 @@ const seedProducts: Product[] = [
     rating: 4.5,
     inStock: true,
     image: "https://images.unsplash.com/photo-1506439773649-6e0eb8cfb237?w=800&h=800&fit=crop",
+    upc: "123456789012",
     adminStatus: "approved",
   },
   {
@@ -248,6 +259,7 @@ const seedProducts: Product[] = [
     rating: 4.3,
     inStock: true,
     image: "https://images.unsplash.com/photo-1611186871348-b1ce696e52c9?w=800&h=800&fit=crop",
+    upc: "234567890123",
     adminStatus: "approved",
   },
   {
@@ -259,6 +271,7 @@ const seedProducts: Product[] = [
     rating: 4.6,
     inStock: true,
     image: "https://images.unsplash.com/photo-1608043152269-423dbba4e7e1?w=800&h=800&fit=crop",
+    upc: "345678901234",
     adminStatus: "approved",
   },
   {
@@ -270,6 +283,7 @@ const seedProducts: Product[] = [
     rating: 4.2,
     inStock: true,
     image: "https://images.unsplash.com/photo-1507473885765-e6ed057f782c?w=800&h=800&fit=crop",
+    upc: "456789012345",
     adminStatus: "approved",
   },
   {
@@ -281,6 +295,7 @@ const seedProducts: Product[] = [
     rating: 4.5,
     inStock: true,
     image: "https://images.unsplash.com/photo-1553062407-98eeb64c6a62?w=800&h=800&fit=crop",
+    upc: "567890123456",
     adminStatus: "approved",
   },
   {
@@ -291,6 +306,7 @@ const seedProducts: Product[] = [
     category: "Electronics",
     rating: 4.8,
     inStock: true,
+    upc: "678901234567",
     image: "https://images.unsplash.com/photo-1516035069371-29a1b244cc32?w=800&h=800&fit=crop",
     adminStatus: "approved",
   },

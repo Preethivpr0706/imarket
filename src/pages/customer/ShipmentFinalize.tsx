@@ -87,14 +87,39 @@ const ShipmentFinalize = () => {
   const handleConfirmPayment = () => {
     if (!shipment) return;
 
+    // Bank transfer requires proof upload
     if (paymentMethod === "bank-transfer" && !bankProofPreview && !shipment.paymentProof) {
       toast.error("Please attach bank transfer screenshot");
       return;
     }
 
+    // Wallet payment requires PIN (in a real app, this would be verified)
+    if (paymentMethod === "wallet" && !walletPin) {
+      toast.error("Please enter your wallet PIN");
+      return;
+    }
+
+    // Card payment requires last 4 digits (in a real app, this would be a full payment flow)
+    if (paymentMethod === "card" && !cardLast4) {
+      toast.error("Please enter your card details");
+      return;
+    }
+
+    // Set appropriate status based on payment method
+    const paymentStatus = paymentMethod === "bank-transfer" 
+      ? "Pending Finance Verification" 
+      : "Paid";
+
+    // Show appropriate success message
+    const successMessage = paymentMethod === "bank-transfer"
+      ? "Bank transfer details submitted. Awaiting finance verification."
+      : "Payment successful! Your shipment is being processed.";
+
     const updated = updateShipment(shipment.id, {
       paymentMethod,
-      paymentStatus: "Pending Finance Verification",
+      paymentStatus,
+      // Update status to 'Processing' for non-bank transfers
+      ...(paymentMethod !== "bank-transfer" && { status: "Processing" })
     });
 
     if (!updated) {
@@ -103,7 +128,13 @@ const ShipmentFinalize = () => {
     }
 
     setShipment(updated);
-    toast.success("Payment details submitted. Awaiting finance verification.");
+    toast.success(successMessage);
+    
+    // For bank transfers, show a more detailed message
+    if (paymentMethod === "bank-transfer") {
+      toast.info("Your shipment will be processed once payment is verified by our finance team.");
+    }
+
     navigate("/customer/shipments", { state: { shipmentId: updated.id } });
   };
 
@@ -318,5 +349,6 @@ const ShipmentFinalize = () => {
 };
 
 export default ShipmentFinalize;
+
 
 
