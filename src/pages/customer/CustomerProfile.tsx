@@ -1,3 +1,4 @@
+import { useMemo } from "react";
 import { Header } from "@/components/Header";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -5,9 +6,11 @@ import { Button } from "@/components/ui/button";
 import { User } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { toast } from "sonner";
+import { getCurrentCustomer } from "@/lib/inMemoryStore";
 
 const CustomerProfile = () => {
   const navigate = useNavigate();
+  const currentCustomer = useMemo(() => getCurrentCustomer(), []);
 
   const handleLogout = () => {
     toast.success("Logged out successfully");
@@ -21,7 +24,12 @@ const CustomerProfile = () => {
 
   return (
     <div className="min-h-screen bg-background">
-      <Header userRole="customer" userName="John Doe" onLogout={handleLogout} />
+      <Header 
+        userRole="customer" 
+        userName={currentCustomer?.fullName || "John Doe"} 
+        customerCIN={currentCustomer?.cin}
+        onLogout={handleLogout} 
+      />
       <div className="container py-8">
         <Card className="max-w-2xl shadow-card mx-auto">
           <CardHeader className="flex flex-row items-center gap-2">

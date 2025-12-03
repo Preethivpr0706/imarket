@@ -1,15 +1,17 @@
+import { useMemo } from "react";
 import { Header } from "@/components/Header";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { ShoppingCart } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { toast } from "sonner";
-import { getAllProducts, getCartItems, checkoutCart } from "@/lib/inMemoryStore";
+import { getAllProducts, getCartItems, checkoutCart, getCurrentCustomer } from "@/lib/inMemoryStore";
 
 const CustomerCart = () => {
   const navigate = useNavigate();
   const { items, total } = getCartItems();
   const products = getAllProducts();
+  const currentCustomer = useMemo(() => getCurrentCustomer(), []);
 
   const handleLogout = () => {
     toast.success("Logged out successfully");
@@ -21,7 +23,12 @@ const CustomerCart = () => {
       toast.error("Your cart is empty");
       return;
     }
-    const order = checkoutCart(1); // Demo: single logged-in customer with ID 1
+    if (!currentCustomer) {
+      toast.error("Please login to checkout");
+      navigate("/customer/login");
+      return;
+    }
+    const order = checkoutCart(currentCustomer.id);
     if (!order) {
       toast.error("Something went wrong while creating your order");
       return;
@@ -32,7 +39,12 @@ const CustomerCart = () => {
 
   return (
     <div className="min-h-screen bg-background">
-      <Header userRole="customer" userName="John Doe" onLogout={handleLogout} />
+      <Header 
+        userRole="customer" 
+        userName={currentCustomer?.fullName || "John Doe"} 
+        customerCIN={currentCustomer?.cin}
+        onLogout={handleLogout} 
+      />
       <div className="container py-8">
         <Card className="max-w-2xl mx-auto shadow-card">
           <CardHeader className="flex flex-row items-center gap-2">

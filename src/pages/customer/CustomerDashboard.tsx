@@ -23,14 +23,16 @@ const mockOrders = [
   { id: "ORD-003", date: "2025-11-20", product: "Power Bank", quantity: 2, total: 69.98, status: "Processing", seller: "PowerUp Electronics" },
 ];
 
-import { getShipments, getOrdersByCustomer, Order, getAllProducts } from "@/lib/inMemoryStore";
+import { getShipments, getOrdersByCustomer, Order, getAllProducts, getCurrentCustomer, getWarehouseAddress, WarehouseAddress } from "@/lib/inMemoryStore";
 
 const CustomerDashboard = () => {
   const navigate = useNavigate();
   const [activeTab, setActiveTab] = useState("browse");
   const [selectedOrder, setSelectedOrder] = useState<Order | null>(null);
   const [warehouseCountry, setWarehouseCountry] = useState("");
-  const [warehouseAddress, setWarehouseAddress] = useState("");
+  const [warehouseAddress, setWarehouseAddress] = useState<WarehouseAddress | null>(null);
+  
+  const currentCustomer = useMemo(() => getCurrentCustomer(), []);
 
   const handleLogout = () => {
     toast.success("Logged out successfully");
@@ -50,28 +52,33 @@ const CustomerDashboard = () => {
 
   const handleWarehouseCountryChange = (countryCode: string) => {
     setWarehouseCountry(countryCode);
-
-    // Simple mock mapping of warehouse addresses by country
-    const addressMap: Record<string, string> = {
-      "us": "iMarket US Warehouse, 123 Commerce Way, Newark, NJ 07114, USA",
-      "uk": "iMarket UK Warehouse, 45 Global Trade Park, London NW10 0PX, United Kingdom",
-      "de": "iMarket EU Warehouse, 9 Logistikstrasse, 20457 Hamburg, Germany",
-    };
-
-    setWarehouseAddress(addressMap[countryCode] || "");
+    const address = getWarehouseAddress(countryCode, currentCustomer?.cin);
+    setWarehouseAddress(address);
   };
 
   const handleCopyWarehouseAddress = async () => {
     if (!warehouseAddress) return;
     try {
-      await navigator.clipboard.writeText(warehouseAddress);
+      const addressText = [
+        warehouseAddress.line1,
+        warehouseAddress.line2,
+        `${warehouseAddress.city}${warehouseAddress.state ? `, ${warehouseAddress.state}` : ""}`,
+        warehouseAddress.postalCode,
+        warehouseAddress.country,
+      ]
+        .filter(Boolean)
+        .join("\n");
+      await navigator.clipboard.writeText(addressText);
       toast.success("Warehouse address copied to clipboard");
     } catch {
       toast.error("Unable to copy address");
     }
   };
 
-  const orders = useMemo(() => getOrdersByCustomer(1), []);
+  const orders = useMemo(() => {
+    if (!currentCustomer) return [];
+    return getOrdersByCustomer(currentCustomer.id);
+  }, [currentCustomer]);
   const allProducts = useMemo(() => getAllProducts(), []);
   const featuredProducts = useMemo(() => allProducts.slice(0, 6), [allProducts]);
   const [showAllProducts, setShowAllProducts] = useState(false);
@@ -104,7 +111,13 @@ const CustomerDashboard = () => {
 
   return (
     <Tabs value={activeTab} onValueChange={setActiveTab} className="min-h-screen bg-background">
-      <Header userRole="customer" userName="John Doe" onLogout={handleLogout} tabs={tabsListElement} />
+      <Header 
+        userRole="customer" 
+        userName={currentCustomer?.fullName || "John Doe"} 
+        customerCIN={currentCustomer?.cin}
+        onLogout={handleLogout} 
+        tabs={tabsListElement} 
+      />
       
       <div className="container py-8">
 
@@ -294,17 +307,44 @@ const CustomerDashboard = () => {
                 {warehouseAddress && (
                   <div className="space-y-2">
                     <Label>Warehouse Address</Label>
-                    <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-2 md:gap-4 rounded-md border bg-muted/30 px-3 py-2 text-sm">
-                      <span className="flex-1 break-words">{warehouseAddress}</span>
+                    <div className="rounded-md border bg-muted/30 p-4 space-y-2">
+                      <div className="text-sm space-y-1">
+                        <div className="font-medium">Address Line 1:</div>
+                        <div className="text-muted-foreground">{warehouseAddress.line1}</div>
+                      </div>
+                      {warehouseAddress.line2 && (
+                        <div className="text-sm space-y-1">
+                          <div className="font-medium">Address Line 2:</div>
+                          <div className="text-muted-foreground">{warehouseAddress.line2}</div>
+                        </div>
+                      )}
+                      <div className="text-sm space-y-1">
+                        <div className="font-medium">City:</div>
+                        <div className="text-muted-foreground">{warehouseAddress.city}</div>
+                      </div>
+                      {warehouseAddress.state && (
+                        <div className="text-sm space-y-1">
+                          <div className="font-medium">State:</div>
+                          <div className="text-muted-foreground">{warehouseAddress.state}</div>
+                        </div>
+                      )}
+                      <div className="text-sm space-y-1">
+                        <div className="font-medium">Postal Code:</div>
+                        <div className="text-muted-foreground">{warehouseAddress.postalCode}</div>
+                      </div>
+                      <div className="text-sm space-y-1">
+                        <div className="font-medium">Country:</div>
+                        <div className="text-muted-foreground">{warehouseAddress.country}</div>
+                      </div>
                       <Button
                         type="button"
                         variant="outline"
                         size="sm"
-                        className="mt-1 md:mt-0 shrink-0"
+                        className="mt-2"
                         onClick={handleCopyWarehouseAddress}
                       >
                         <Copy className="h-4 w-4 mr-1" />
-                        Copy
+                        Copy Full Address
                       </Button>
                     </div>
                   </div>

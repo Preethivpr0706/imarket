@@ -1,105 +1,53 @@
-import { useMemo } from "react";
+import { useMemo, useState, useEffect } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import { Header } from "@/components/Header";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { Star, ShoppingBag } from "lucide-react";
+import { Star, ShoppingBag, ChevronLeft, ChevronRight } from "lucide-react";
 import { toast } from "sonner";
-import { addToCart } from "@/lib/inMemoryStore";
-
-// Simple reuse of the mock data from ProductList for detail view
-const allProducts = [
-  {
-    id: 1,
-    name: "Wireless Bluetooth Headphones",
-    price: 49.99,
-    seller: "TechGear Store",
-    category: "Electronics",
-    rating: 4.5,
-    inStock: true,
-    image: "https://images.unsplash.com/photo-1505740420928-5e560c06d30e?w=800&h=800&fit=crop",
-  },
-  {
-    id: 2,
-    name: "Smart Fitness Watch",
-    price: 129.99,
-    seller: "FitLife Co.",
-    category: "Electronics",
-    rating: 4.8,
-    inStock: true,
-    image: "https://images.unsplash.com/photo-1523275335684-37898b6baf30?w=800&h=800&fit=crop",
-  },
-  {
-    id: 3,
-    name: "Bluetooth Airpodes 20000mAh",
-    price: 34.99,
-    seller: "PowerUp Electronics",
-    category: "Electronics",
-    rating: 4.6,
-    inStock: true,
-    image: "https://images.unsplash.com/photo-1572569511254-d8f925fe2cbb?w=800&h=800&fit=crop",
-  },
-  {
-    id: 4,
-    name: "HD Webcam 1080p",
-    price: 59.99,
-    seller: "Vision Tech",
-    category: "Electronics",
-    rating: 4.4,
-    inStock: false,
-    image: "https://images.unsplash.com/photo-1587825140708-dfaf72ae4b04?w=800&h=800&fit=crop",
-  },
-  {
-    id: 5,
-    name: "Mechanical Gaming Keyboard",
-    price: 89.99,
-    seller: "GamePro Store",
-    category: "Electronics",
-    rating: 4.7,
-    inStock: true,
-    image: "https://images.unsplash.com/photo-1541140532154-b024d705b90a?w=800&h=800&fit=crop",
-  },
-  {
-    id: 6,
-    name: "Wireless Mouse",
-    price: 24.99,
-    seller: "TechGear Store",
-    category: "Electronics",
-    rating: 4.3,
-    inStock: true,
-    image: "https://images.unsplash.com/photo-1527864550417-7fd91fc51a46?w=800&h=800&fit=crop",
-  },
-  {
-    id: 7,
-    name: "USB-C Hub 7-in-1",
-    price: 39.99,
-    seller: "TechGear Store",
-    category: "Accessories",
-    rating: 4.5,
-    inStock: true,
-    image: "https://images.unsplash.com/photo-1591488320449-011701bb6704?w=800&h=800&fit=crop",
-  },
-  {
-    id: 8,
-    name: "Laptop Stand Aluminum",
-    price: 44.99,
-    seller: "WorkSpace Pro",
-    category: "Accessories",
-    rating: 4.6,
-    inStock: true,
-    image: "https://images.unsplash.com/photo-1526738549149-8e07eca6c147?w=800&h=800&fit=crop",
-  },
-];
+import { addToCart, getCurrentCustomer, getApprovedProducts, Product } from "@/lib/inMemoryStore";
 
 const ProductDetails = () => {
   const { id } = useParams();
   const navigate = useNavigate();
-
+  const allProducts = getApprovedProducts();
   const product = useMemo(
     () => allProducts.find((item) => item.id === Number(id)),
-    [id]
+    [id, allProducts]
   );
+  const currentCustomer = useMemo(() => getCurrentCustomer(), []);
+
+  // Get all images for the product
+  const productImages = useMemo(() => {
+    if (!product) return [];
+    // Prioritize images array if it exists and has items
+    if (product.images && Array.isArray(product.images) && product.images.length > 0) {
+      return product.images;
+    }
+    // Fallback to single image
+    if (product.image) {
+      return [product.image];
+    }
+    return [];
+  }, [product]);
+
+  const [selectedImageIndex, setSelectedImageIndex] = useState(0);
+
+  // Reset selected image index when product or images change
+  useEffect(() => {
+    if (productImages.length > 0) {
+      setSelectedImageIndex(0);
+    }
+  }, [productImages.length, product?.id]);
+
+  const nextImage = () => {
+    setSelectedImageIndex((prev) => (prev + 1) % productImages.length);
+  };
+
+  const prevImage = () => {
+    setSelectedImageIndex((prev) => (prev - 1 + productImages.length) % productImages.length);
+  };
 
   const handleLogout = () => {
     toast.success("Logged out successfully");
@@ -115,7 +63,12 @@ const ProductDetails = () => {
 
   return (
     <div className="min-h-screen bg-background">
-      <Header userRole="customer" userName="John Doe" onLogout={handleLogout} />
+      <Header 
+        userRole="customer" 
+        userName={currentCustomer?.fullName || "John Doe"} 
+        customerCIN={currentCustomer?.cin}
+        onLogout={handleLogout} 
+      />
       <div className="container py-8">
         {!product ? (
           <Card className="max-w-xl mx-auto shadow-card">
@@ -133,14 +86,77 @@ const ProductDetails = () => {
           </Card>
         ) : (
           <div className="grid gap-8 md:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)]">
+            {/* Image Gallery */}
             <Card className="shadow-card overflow-hidden">
-              <div className="aspect-square bg-secondary/40 overflow-hidden">
-                <img
-                  src={product.image}
-                  alt={product.name}
-                  className="h-full w-full object-cover"
-                />
+              <div className="aspect-square bg-secondary/40 overflow-hidden relative group">
+                {productImages.length > 0 && productImages[selectedImageIndex] ? (
+                  <img
+                    src={productImages[selectedImageIndex]}
+                    alt={product.name}
+                    className="h-full w-full object-cover"
+                  />
+                ) : (
+                  <div className="h-full w-full flex items-center justify-center text-muted-foreground">
+                    No image available
+                  </div>
+                )}
+                {productImages.length > 1 && (
+                  <>
+                    <Button
+                      variant="ghost"
+                      size="icon"
+                      className="absolute left-2 top-1/2 -translate-y-1/2 opacity-0 group-hover:opacity-100 transition-opacity bg-background/80 hover:bg-background"
+                      onClick={prevImage}
+                    >
+                      <ChevronLeft className="h-4 w-4" />
+                    </Button>
+                    <Button
+                      variant="ghost"
+                      size="icon"
+                      className="absolute right-2 top-1/2 -translate-y-1/2 opacity-0 group-hover:opacity-100 transition-opacity bg-background/80 hover:bg-background"
+                      onClick={nextImage}
+                    >
+                      <ChevronRight className="h-4 w-4" />
+                    </Button>
+                    <div className="absolute bottom-2 left-1/2 -translate-x-1/2 flex gap-1">
+                      {productImages.map((_, idx) => (
+                        <button
+                          key={idx}
+                          className={`h-2 rounded-full transition-all ${
+                            idx === selectedImageIndex
+                              ? "w-8 bg-primary"
+                              : "w-2 bg-background/60 hover:bg-background/80"
+                          }`}
+                          onClick={() => setSelectedImageIndex(idx)}
+                          aria-label={`View image ${idx + 1}`}
+                        />
+                      ))}
+                    </div>
+                  </>
+                )}
               </div>
+              {/* Thumbnail Gallery */}
+              {productImages.length > 1 && (
+                <div className="p-4 grid grid-cols-4 gap-2">
+                  {productImages.map((img, idx) => (
+                    <button
+                      key={idx}
+                      onClick={() => setSelectedImageIndex(idx)}
+                      className={`aspect-square rounded-lg overflow-hidden border-2 transition-all ${
+                        idx === selectedImageIndex
+                          ? "border-primary"
+                          : "border-transparent hover:border-muted-foreground/50"
+                      }`}
+                    >
+                      <img
+                        src={img}
+                        alt={`${product.name} view ${idx + 1}`}
+                        className="w-full h-full object-cover"
+                      />
+                    </button>
+                  ))}
+                </div>
+              )}
             </Card>
 
             <Card className="shadow-card">
@@ -152,22 +168,35 @@ const ProductDetails = () => {
                 <div className="flex items-center gap-2 text-warning">
                   <Star className="h-4 w-4 fill-current" />
                   <span className="text-sm font-medium">
-                    {product.rating} • {product.category}
+                    {product.rating > 0 ? product.rating : "New"} • {product.category}
                   </span>
                 </div>
               </CardHeader>
               <CardContent className="space-y-4">
+                {product.upc && (
+                  <div className="text-sm">
+                    <span className="text-muted-foreground">UPC: </span>
+                    <span className="font-mono font-medium">{product.upc}</span>
+                  </div>
+                )}
                 <p className="text-muted-foreground">
                   Sold by <span className="font-medium">{product.seller}</span>
                 </p>
                 <div className="text-3xl font-bold text-primary">
-                  ${product.price}
+                  ${product.price.toFixed(2)}
                 </div>
-                <p className="text-sm text-muted-foreground">
-                  This is a placeholder product for showcasing the iMarket experience. In
-                  a real app, this section would include detailed descriptions,
-                  specifications, and shipping information.
-                </p>
+                {product.description && (
+                  <p className="text-sm text-muted-foreground">
+                    {product.description}
+                  </p>
+                )}
+                {!product.description && (
+                  <p className="text-sm text-muted-foreground">
+                    This is a placeholder product for showcasing the iMarket experience. In
+                    a real app, this section would include detailed descriptions,
+                    specifications, and shipping information.
+                  </p>
+                )}
                 <div className="flex flex-wrap gap-3 pt-2">
                   <Button
                     size="lg"

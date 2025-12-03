@@ -1,6 +1,7 @@
-import { Package, ShoppingCart, User } from "lucide-react";
+import { Bell, Package, ShoppingCart, User } from "lucide-react";
 import { Link, useLocation } from "react-router-dom";
 import { Button } from "./ui/button";
+import { Badge } from "./ui/badge";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -8,17 +9,52 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "./ui/dropdown-menu";
-import { ReactNode } from "react";
+import { ReactNode, useMemo } from "react";
+import { getCartItems, getCurrentCustomer, getShipments } from "@/lib/inMemoryStore";
 
 interface HeaderProps {
   userRole?: "customer" | "seller" | "admin" | null;
   userName?: string;
+  customerCIN?: string;
   onLogout?: () => void;
   tabs?: ReactNode;
 }
 
-export const Header = ({ userRole, userName, onLogout, tabs }: HeaderProps) => {
+export const Header = ({ userRole, userName, customerCIN, onLogout, tabs }: HeaderProps) => {
   const location = useLocation();
+
+  // Basic pending actions for customers
+  const pendingSummary = useMemo(() => {
+    if (userRole !== "customer") return null;
+
+    const customer = getCurrentCustomer();
+    const cart = getCartItems();
+    const shipments = getShipments();
+
+    const verificationPending = !customer?.tier || customer.tier === "normal";
+    const cartPending = cart.items.length;
+    const paymentVerificationPending = shipments.filter(
+      (s) => s.paymentStatus === "Pending Finance Verification",
+    ).length;
+
+    const otherPending =
+      shipments.filter((s) => s.status === "New" || s.status === "Processing").length -
+      paymentVerificationPending;
+
+    const totalBadges =
+      (verificationPending ? 1 : 0) +
+      (cartPending > 0 ? 1 : 0) +
+      (paymentVerificationPending > 0 ? 1 : 0) +
+      (otherPending > 0 ? 1 : 0);
+
+    return {
+      verificationPending,
+      cartPending,
+      paymentVerificationPending,
+      otherPending,
+      totalBadges,
+    };
+  }, [userRole, location.pathname]);
   
   const getDashboardLink = () => {
     if (userRole === "customer") return "/customer/dashboard";
@@ -61,11 +97,81 @@ export const Header = ({ userRole, userName, onLogout, tabs }: HeaderProps) => {
           ) : (
             <>
               {userRole === "customer" && (
-                <Button variant="ghost" size="icon" asChild>
-                  <Link to="/customer/cart">
-                    <ShoppingCart className="h-5 w-5" />
-                  </Link>
-                </Button>
+                <>
+                  {customerCIN && (
+                    <Badge 
+                      variant="secondary" 
+                      className="hidden md:inline bg-primary/10 text-primary border-primary/30"
+                    >
+                      CIN: {customerCIN}
+                    </Badge>
+                  )}
+                  {pendingSummary && (
+                    <DropdownMenu>
+                      <DropdownMenuTrigger asChild>
+                        <Button variant="ghost" size="icon" className="relative">
+                          <Bell className="h-5 w-5" />
+                          {pendingSummary.totalBadges > 0 && (
+                            <span className="absolute -top-1 -right-1 inline-flex h-4 min-w-[16px] items-center justify-center rounded-full bg-destructive px-1 text-[10px] font-semibold text-white">
+                              {pendingSummary.totalBadges}
+                            </span>
+                          )}
+                        </Button>
+                      </DropdownMenuTrigger>
+                      <DropdownMenuContent align="end" className="w-64 bg-popover">
+                        <DropdownMenuItem disabled className="text-xs font-semibold">
+                          Pending actions
+                        </DropdownMenuItem>
+                        <DropdownMenuSeparator />
+                        {pendingSummary.verificationPending && (
+                          <DropdownMenuItem className="text-xs">
+                            Verification pending for your profile
+                          </DropdownMenuItem>
+                        )}
+                        {pendingSummary.cartPending > 0 && (
+                          <DropdownMenuItem
+                            className="text-xs"
+                            asChild
+                          >
+                            <Link to="/customer/cart">
+                              Cart pending items ({pendingSummary.cartPending})
+                            </Link>
+                          </DropdownMenuItem>
+                        )}
+                        {pendingSummary.paymentVerificationPending > 0 && (
+                          <DropdownMenuItem
+                            className="text-xs"
+                            asChild
+                          >
+                            <Link to="/customer/shipments">
+                              Payment verification pending ({pendingSummary.paymentVerificationPending})
+                            </Link>
+                          </DropdownMenuItem>
+                        )}
+                        {pendingSummary.otherPending > 0 && (
+                          <DropdownMenuItem
+                            className="text-xs"
+                            asChild
+                          >
+                            <Link to="/customer/shipments">
+                              Other pending activities ({pendingSummary.otherPending})
+                            </Link>
+                          </DropdownMenuItem>
+                        )}
+                        {pendingSummary.totalBadges === 0 && (
+                          <DropdownMenuItem className="text-xs text-muted-foreground">
+                            No pending activities right now.
+                          </DropdownMenuItem>
+                        )}
+                      </DropdownMenuContent>
+                    </DropdownMenu>
+                  )}
+                  <Button variant="ghost" size="icon" asChild>
+                    <Link to="/customer/cart">
+                      <ShoppingCart className="h-5 w-5" />
+                    </Link>
+                  </Button>
+                </>
               )}
               
               <DropdownMenu>

@@ -16,6 +16,8 @@ import CustomerCart from "./pages/customer/CustomerCart";
 import CustomerShipments from "./pages/customer/CustomerShipments";
 import CustomerProfile from "./pages/customer/CustomerProfile";
 import ProductDetails from "./pages/customer/ProductDetails";
+import LocationIdGenerator from "./pages/LocationIdGenerator";
+import ShipmentFinalize from "./pages/customer/ShipmentFinalize";
 
 // Seller Routes
 import SellerLogin from "./pages/seller/SellerLogin";
@@ -47,9 +49,13 @@ const App = () => (
           <Route path="/customer/products" element={<ProductList />} />
           <Route path="/customer/products/:id" element={<ProductDetails />} />
           <Route path="/customer/shipment/new" element={<ForwardShipmentRequest />} />
+          <Route path="/customer/shipment/finalize/:id" element={<ShipmentFinalize />} />
           <Route path="/customer/shipments" element={<CustomerShipments />} />
           <Route path="/customer/cart" element={<CustomerCart />} />
           <Route path="/customer/profile" element={<CustomerProfile />} />
+          
+          {/* Location ID Generator */}
+          <Route path="/location/create" element={<LocationIdGenerator />} />
           
           {/* Seller Routes */}
           <Route path="/seller/login" element={<SellerLogin />} />

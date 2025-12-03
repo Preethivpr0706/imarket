@@ -1,4 +1,4 @@
-import { useState, useRef } from "react";
+import { useState, useRef, useEffect } from "react";
 import { Header } from "@/components/Header";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -6,66 +6,219 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Checkbox } from "@/components/ui/checkbox";
-import { Switch } from "@/components/ui/switch";
-import { Upload, Plus, X } from "lucide-react";
+import { Upload, X, Search, Eye } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { toast } from "sonner";
+import { addProduct } from "@/lib/inMemoryStore";
+import { Badge } from "@/components/ui/badge";
+import { Star } from "lucide-react";
+
+// Mock function to fetch product details from UPC
+const fetchProductByUPC = async (upc: string): Promise<{
+  name: string;
+  category: string;
+  description: string;
+  brand: string;
+  images: string[];
+} | null> => {
+  // Simulate API call delay
+  await new Promise(resolve => setTimeout(resolve, 500));
+  
+  // Mock product database - in real app, this would call an API
+  const mockProducts: Record<string, any> = {
+    "123456789012": {
+      name: "Wireless Gaming Mouse Pro",
+      category: "Electronics",
+      description: "High-performance wireless gaming mouse with RGB lighting, precision sensor, and ergonomic design. Perfect for gamers and professionals.",
+      brand: "GamePro",
+      images: [
+        "https://images.unsplash.com/photo-1527814050087-3793815479db?w=800&h=800&fit=crop",
+        "https://images.unsplash.com/photo-1527864550417-7fd91fc51a46?w=800&h=800&fit=crop",
+        "https://images.unsplash.com/photo-1572569511254-d8f925fe2cbb?w=800&h=800&fit=crop",
+      ],
+    },
+    "234567890123": {
+      name: "Ergonomic Keyboard with Wrist Rest",
+      category: "Accessories",
+      description: "Comfortable ergonomic keyboard designed for long typing sessions. Features mechanical switches and built-in wrist rest.",
+      brand: "WorkSpace Pro",
+      images: [
+        "https://images.unsplash.com/photo-1587829741301-dc798b83add3?w=800&h=800&fit=crop",
+        "https://images.unsplash.com/photo-1541140532154-b024d705b90a?w=800&h=800&fit=crop",
+        "https://images.unsplash.com/photo-1505740420928-5e560c06d30e?w=800&h=800&fit=crop",
+      ],
+    },
+    "345678901234": {
+      name: "Portable SSD 1TB External Drive",
+      category: "Electronics",
+      description: "Fast USB-C portable SSD with 1TB storage capacity. Perfect for professionals on the go.",
+      brand: "TechGear",
+      images: [
+        "https://images.unsplash.com/photo-1591488320449-011701bb6704?w=800&h=800&fit=crop",
+        "https://images.unsplash.com/photo-1523275335684-37898b6baf30?w=800&h=800&fit=crop",
+      ],
+    },
+    "456789012345": {
+      name: "Smart Desk Lamp with Wireless Charging",
+      category: "Accessories",
+      description: "Modern desk lamp with built-in wireless charging pad and adjustable brightness. Features touch controls and USB ports.",
+      brand: "HomeGlow",
+      images: [
+        "https://images.unsplash.com/photo-1507473885765-e6ed057f782c?w=800&h=800&fit=crop",
+        "https://images.unsplash.com/photo-1526738549149-8e07eca6c147?w=800&h=800&fit=crop",
+      ],
+    },
+    "567890123456": {
+      name: "Wireless Bluetooth Headphones",
+      category: "Electronics",
+      description: "Premium wireless Bluetooth headphones with active noise cancellation, 30-hour battery life, and superior sound quality.",
+      brand: "SoundWave",
+      images: [
+        "https://images.unsplash.com/photo-1505740420928-5e560c06d30e?w=800&h=800&fit=crop",
+        "https://images.unsplash.com/photo-1590658268037-6bf12165a8df?w=800&h=800&fit=crop",
+        "https://images.unsplash.com/photo-1572569511254-d8f925fe2cbb?w=800&h=800&fit=crop",
+      ],
+    },
+    "678901234567": {
+      name: "Smart Fitness Watch",
+      category: "Electronics",
+      description: "Advanced fitness tracking watch with heart rate monitor, GPS, and 7-day battery life. Water-resistant and compatible with all smartphones.",
+      brand: "FitLife",
+      images: [
+        "https://images.unsplash.com/photo-1523275335684-37898b6baf30?w=800&h=800&fit=crop",
+        "https://images.unsplash.com/photo-1541140532154-b024d705b90a?w=800&h=800&fit=crop",
+      ],
+    },
+    "789012345678": {
+      name: "USB-C Hub 7-in-1",
+      category: "Accessories",
+      description: "Versatile USB-C hub with 7 ports including HDMI, USB 3.0, SD card reader, and power delivery. Perfect for laptops and tablets.",
+      brand: "TechGear",
+      images: [
+        "https://images.unsplash.com/photo-1591488320449-011701bb6704?w=800&h=800&fit=crop",
+        "https://images.unsplash.com/photo-1611186871348-b1ce696e52c9?w=800&h=800&fit=crop",
+      ],
+    },
+  };
+
+  return mockProducts[upc] || null;
+};
 
 const AddProduct = () => {
   const navigate = useNavigate();
-  const [isActive, setIsActive] = useState(true);
-  const [freeShipping, setFreeShipping] = useState(false);
-  const [returnAvailable, setReturnAvailable] = useState(true);
-  const [specifications, setSpecifications] = useState([{ key: "", value: "" }]);
-  const [features, setFeatures] = useState([""]);
-  const [images, setImages] = useState<FileList | null>(null);
+  const [upc, setUpc] = useState("");
+  const [isLoadingUPC, setIsLoadingUPC] = useState(false);
+  const [upcProductData, setUpcProductData] = useState<{
+    name: string;
+    category: string;
+    description: string;
+    brand: string;
+    images: string[];
+  } | null>(null);
+  
+  const [images, setImages] = useState<File[]>([]);
+  const [imageUrls, setImageUrls] = useState<string[]>([]);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
 
   const [formData, setFormData] = useState({
-    productName: "",
-    category: "",
-    brand: "",
-    description: "",
-    regularPrice: "",
-    salePrice: "",
+    price: "",
     stockQuantity: "",
-    lowStockThreshold: "",
-    maxOrderQuantity: "",
-    weight: "",
-    length: "",
-    width: "",
-    height: "",
-    shippingCost: "",
-    returnPeriod: "15",
   });
 
-  const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
-    setFormData({
-      ...formData,
-      [e.target.name]: e.target.value,
-    });
+  // Update image URLs when images change
+  useEffect(() => {
+    const urls = images.map(file => URL.createObjectURL(file));
+    setImageUrls(urls);
+    return () => {
+      urls.forEach(url => URL.revokeObjectURL(url));
+    };
+  }, [images]);
+
+  const handleUPCSearch = async () => {
+    if (!upc.trim()) {
+      toast.error("Please enter a UPC code");
+      return;
+    }
+
+    setIsLoadingUPC(true);
+    try {
+      const productData = await fetchProductByUPC(upc);
+      if (productData) {
+        setUpcProductData(productData);
+        setFormData(prev => ({
+          ...prev,
+          // Auto-populate category if available
+        }));
+        toast.success("Product details found! Please fill in pricing and stock.");
+      } else {
+        toast.error("Product not found for this UPC. You can still add it manually.");
+        setUpcProductData(null);
+      }
+    } catch (error) {
+      toast.error("Error fetching product details");
+    } finally {
+      setIsLoadingUPC(false);
+    }
   };
 
-  const addSpecification = () => {
-    setSpecifications([...specifications, { key: "", value: "" }]);
+  const handleImageUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+    if (e.target.files) {
+      const newImages = Array.from(e.target.files);
+      const totalImages = images.length + newImages.length;
+      if (totalImages > 5) {
+        toast.error("Maximum 5 images allowed");
+        return;
+      }
+      setImages([...images, ...newImages]);
+      toast.success(`${newImages.length} image(s) added`);
+    }
   };
 
-  const removeSpecification = (index: number) => {
-    setSpecifications(specifications.filter((_, i) => i !== index));
-  };
-
-  const addFeature = () => {
-    setFeatures([...features, ""]);
-  };
-
-  const removeFeature = (index: number) => {
-    setFeatures(features.filter((_, i) => i !== index));
+  const removeImage = (index: number) => {
+    setImages(images.filter((_, i) => i !== index));
+    setImageUrls(imageUrls.filter((_, i) => i !== index));
   };
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    toast.success(isActive ? "Product listed successfully!" : "Product saved as draft");
+    
+    if (!upc.trim()) {
+      toast.error("UPC is required");
+      return;
+    }
+
+    if (!formData.price || !formData.stockQuantity) {
+      toast.error("Please fill in price and stock quantity");
+      return;
+    }
+
+    // Combine UPC images with uploaded images
+    const allImageUrls = [
+      ...(upcProductData?.images || []),
+      ...imageUrls,
+    ];
+
+    if (allImageUrls.length === 0) {
+      toast.error("Please upload at least one product image");
+      return;
+    }
+
+    // Create product with pending status (needs admin approval)
+    const newProduct = addProduct({
+      name: upcProductData?.name || `Product ${upc}`,
+      price: parseFloat(formData.price),
+      seller: "TechGear Store", // TODO: Get from current seller session
+      category: upcProductData?.category || "Electronics",
+      rating: 0,
+      inStock: parseInt(formData.stockQuantity) > 0,
+      image: allImageUrls[0],
+      images: allImageUrls,
+      upc: upc,
+      description: upcProductData?.description || "",
+      adminStatus: "pending",
+    });
+    
+    toast.success("Product submitted for admin approval. It will be visible in the marketplace once approved.");
     navigate("/seller/dashboard");
   };
 
@@ -74,398 +227,289 @@ const AddProduct = () => {
     navigate("/");
   };
 
+  const previewProduct = {
+    name: upcProductData?.name || "Product Name",
+    price: formData.price ? parseFloat(formData.price) : 0,
+    category: upcProductData?.category || "Category",
+    rating: 0,
+    inStock: formData.stockQuantity ? parseInt(formData.stockQuantity) > 0 : false,
+    image: imageUrls[0] || upcProductData?.images?.[0] || "https://images.unsplash.com/photo-1505740420928-5e560c06d30e?w=800&h=800&fit=crop",
+    images: [...(upcProductData?.images || []), ...imageUrls],
+    upc: upc,
+    description: upcProductData?.description || "",
+  };
+
   return (
     <div className="min-h-screen bg-background">
       <Header userRole="seller" userName="TechGear Store" onLogout={handleLogout} />
       
       <div className="container py-8">
-        <div className="max-w-4xl mx-auto">
+        <div className="max-w-6xl mx-auto">
           <div className="mb-8">
             <h1 className="text-3xl font-bold mb-2">Add New Product</h1>
-            <p className="text-muted-foreground">Create a new product listing for your store</p>
+            <p className="text-muted-foreground">Enter UPC code to auto-populate product details</p>
           </div>
 
-          <form onSubmit={handleSubmit} className="space-y-6">
-            {/* Basic Information */}
-            <Card>
-              <CardHeader>
-                <CardTitle>Basic Information</CardTitle>
-              </CardHeader>
-              <CardContent className="space-y-4">
-                <div className="space-y-2">
-                  <Label htmlFor="productName">Product Name *</Label>
-                  <Input
-                    id="productName"
-                    name="productName"
-                    value={formData.productName}
-                    onChange={handleChange}
-                    placeholder="e.g., Wireless Bluetooth Headphones"
-                    required
-                  />
-                </div>
-
-                <div className="grid md:grid-cols-2 gap-4">
-                  <div className="space-y-2">
-                    <Label htmlFor="category">Category *</Label>
-                    <Select name="category" onValueChange={(value) => setFormData({...formData, category: value})}>
-                      <SelectTrigger className="bg-background">
-                        <SelectValue placeholder="Select category" />
-                      </SelectTrigger>
-                      <SelectContent className="bg-popover">
-                        <SelectItem value="electronics">Electronics</SelectItem>
-                        <SelectItem value="accessories">Accessories</SelectItem>
-                        <SelectItem value="fashion">Fashion</SelectItem>
-                        <SelectItem value="home">Home & Living</SelectItem>
-                      </SelectContent>
-                    </Select>
-                  </div>
-
-                  <div className="space-y-2">
-                    <Label htmlFor="brand">Brand *</Label>
-                    <Input
-                      id="brand"
-                      name="brand"
-                      value={formData.brand}
-                      onChange={handleChange}
-                      required
-                    />
-                  </div>
-                </div>
-              </CardContent>
-            </Card>
-
-            {/* Product Details */}
-            <Card>
-              <CardHeader>
-                <CardTitle>Product Details</CardTitle>
-              </CardHeader>
-              <CardContent className="space-y-4">
-                <div className="space-y-2">
-                  <Label htmlFor="description">Description *</Label>
-                  <Textarea
-                    id="description"
-                    name="description"
-                    value={formData.description}
-                    onChange={handleChange}
-                    rows={4}
-                    placeholder="Describe your product in detail..."
-                    required
-                  />
-                </div>
-
-                <div className="space-y-3">
-                  <Label>Specifications</Label>
-                  {specifications.map((spec, index) => (
-                    <div key={index} className="flex gap-2">
-                      <Input
-                        placeholder="Key (e.g., Color)"
-                        value={spec.key}
-                        onChange={(e) => {
-                          const newSpecs = [...specifications];
-                          newSpecs[index].key = e.target.value;
-                          setSpecifications(newSpecs);
-                        }}
-                      />
-                      <Input
-                        placeholder="Value (e.g., Black)"
-                        value={spec.value}
-                        onChange={(e) => {
-                          const newSpecs = [...specifications];
-                          newSpecs[index].value = e.target.value;
-                          setSpecifications(newSpecs);
-                        }}
-                      />
-                      <Button type="button" variant="outline" size="icon" onClick={() => removeSpecification(index)}>
-                        <X className="h-4 w-4" />
-                      </Button>
+          <div className="grid lg:grid-cols-2 gap-6">
+            {/* Form Section */}
+            <div className="space-y-6">
+              <form onSubmit={handleSubmit} className="space-y-6">
+                {/* UPC Search */}
+                <Card>
+                  <CardHeader>
+                    <CardTitle>Product Identification</CardTitle>
+                    <CardDescription>Enter Universal Product Code (UPC) to auto-populate details</CardDescription>
+                  </CardHeader>
+                  <CardContent className="space-y-4">
+                    <div className="flex gap-2">
+                      <div className="flex-1 space-y-2">
+                        <Label htmlFor="upc">UPC Code *</Label>
+                        <Input
+                          id="upc"
+                          value={upc}
+                          onChange={(e) => setUpc(e.target.value)}
+                          placeholder="e.g., 123456789012"
+                          required
+                        />
+                        <p className="text-xs text-muted-foreground">
+                          <strong>Test UPCs:</strong> 123456789012, 234567890123, 345678901234, 456789012345, 567890123456, 678901234567, 789012345678
+                        </p>
+                      </div>
+                      <div className="flex items-end">
+                        <Button
+                          type="button"
+                          onClick={handleUPCSearch}
+                          disabled={isLoadingUPC || !upc.trim()}
+                        >
+                          <Search className="h-4 w-4 mr-2" />
+                          {isLoadingUPC ? "Searching..." : "Search"}
+                        </Button>
+                      </div>
                     </div>
-                  ))}
-                  <Button type="button" variant="outline" size="sm" onClick={addSpecification}>
-                    <Plus className="mr-2 h-4 w-4" />
-                    Add Specification
-                  </Button>
-                </div>
+                    {upcProductData && (
+                      <div className="p-4 bg-success/10 border border-success/20 rounded-lg">
+                        <p className="text-sm text-success font-medium">✓ Product details and images found and auto-populated</p>
+                      </div>
+                    )}
+                  </CardContent>
+                </Card>
 
-                <div className="space-y-3">
-                  <Label>Features</Label>
-                  {features.map((feature, index) => (
-                    <div key={index} className="flex gap-2">
-                      <Input
-                        placeholder="Feature description"
-                        value={feature}
-                        onChange={(e) => {
-                          const newFeatures = [...features];
-                          newFeatures[index] = e.target.value;
-                          setFeatures(newFeatures);
-                        }}
-                      />
-                      <Button type="button" variant="outline" size="icon" onClick={() => removeFeature(index)}>
-                        <X className="h-4 w-4" />
-                      </Button>
-                    </div>
-                  ))}
-                  <Button type="button" variant="outline" size="sm" onClick={addFeature}>
-                    <Plus className="mr-2 h-4 w-4" />
-                    Add Feature
-                  </Button>
-                </div>
-              </CardContent>
-            </Card>
-
-            {/* Pricing & Inventory */}
-            <Card>
-              <CardHeader>
-                <CardTitle>Pricing & Inventory</CardTitle>
-              </CardHeader>
-              <CardContent className="space-y-4">
-                <div className="grid md:grid-cols-3 gap-4">
-                  <div className="space-y-2">
-                    <Label htmlFor="regularPrice">Regular Price *</Label>
-                    <Input
-                      id="regularPrice"
-                      name="regularPrice"
-                      type="number"
-                      step="0.01"
-                      value={formData.regularPrice}
-                      onChange={handleChange}
-                      required
-                    />
-                  </div>
-
-                  <div className="space-y-2">
-                    <Label htmlFor="salePrice">Sale Price</Label>
-                    <Input
-                      id="salePrice"
-                      name="salePrice"
-                      type="number"
-                      step="0.01"
-                      value={formData.salePrice}
-                      onChange={handleChange}
-                    />
-                  </div>
-
-                  <div className="space-y-2">
-                    <Label htmlFor="stockQuantity">Stock Quantity *</Label>
-                    <Input
-                      id="stockQuantity"
-                      name="stockQuantity"
-                      type="number"
-                      value={formData.stockQuantity}
-                      onChange={handleChange}
-                      required
-                    />
-                  </div>
-
-                  <div className="space-y-2">
-                    <Label htmlFor="lowStockThreshold">Low Stock Alert</Label>
-                    <Input
-                      id="lowStockThreshold"
-                      name="lowStockThreshold"
-                      type="number"
-                      value={formData.lowStockThreshold}
-                      onChange={handleChange}
-                    />
-                  </div>
-
-                  <div className="space-y-2">
-                    <Label htmlFor="maxOrderQuantity">Max Order Quantity</Label>
-                    <Input
-                      id="maxOrderQuantity"
-                      name="maxOrderQuantity"
-                      type="number"
-                      value={formData.maxOrderQuantity}
-                      onChange={handleChange}
-                    />
-                  </div>
-                </div>
-              </CardContent>
-            </Card>
-
-            {/* Shipping Information */}
-            <Card>
-              <CardHeader>
-                <CardTitle>Shipping Information</CardTitle>
-              </CardHeader>
-              <CardContent className="space-y-4">
-                <div className="grid md:grid-cols-2 gap-4">
-                  <div className="space-y-2">
-                    <Label htmlFor="weight">Weight (kg) *</Label>
-                    <Input
-                      id="weight"
-                      name="weight"
-                      type="number"
-                      step="0.01"
-                      value={formData.weight}
-                      onChange={handleChange}
-                      required
-                    />
-                  </div>
-
-                  <div className="space-y-2">
-                    <Label htmlFor="shippingCost">Shipping Cost</Label>
-                    <Input
-                      id="shippingCost"
-                      name="shippingCost"
-                      type="number"
-                      step="0.01"
-                      value={formData.shippingCost}
-                      onChange={handleChange}
-                      disabled={freeShipping}
-                    />
-                  </div>
-                </div>
-
-                <div className="space-y-2">
-                  <Label>Dimensions (cm)</Label>
-                  <div className="grid grid-cols-3 gap-4">
-                    <Input
-                      name="length"
-                      type="number"
-                      step="0.1"
-                      placeholder="Length"
-                      value={formData.length}
-                      onChange={handleChange}
-                    />
-                    <Input
-                      name="width"
-                      type="number"
-                      step="0.1"
-                      placeholder="Width"
-                      value={formData.width}
-                      onChange={handleChange}
-                    />
-                    <Input
-                      name="height"
-                      type="number"
-                      step="0.1"
-                      placeholder="Height"
-                      value={formData.height}
-                      onChange={handleChange}
-                    />
-                  </div>
-                </div>
-
-                <div className="flex items-center space-x-2">
-                  <Checkbox 
-                    id="freeShipping"
-                    checked={freeShipping}
-                    onCheckedChange={(checked) => setFreeShipping(checked as boolean)}
-                  />
-                  <label htmlFor="freeShipping" className="text-sm font-medium">
-                    Free Shipping
-                  </label>
-                </div>
-              </CardContent>
-            </Card>
-
-            {/* Return Policy */}
-            <Card>
-              <CardHeader>
-                <CardTitle>Return Policy</CardTitle>
-              </CardHeader>
-              <CardContent className="space-y-4">
-                <div className="flex items-center space-x-2">
-                  <Checkbox 
-                    id="returnAvailable"
-                    checked={returnAvailable}
-                    onCheckedChange={(checked) => setReturnAvailable(checked as boolean)}
-                  />
-                  <label htmlFor="returnAvailable" className="text-sm font-medium">
-                    Returns Available
-                  </label>
-                </div>
-
-                {returnAvailable && (
-                  <div className="space-y-2">
-                    <Label htmlFor="returnPeriod">Return Period</Label>
-                    <Select value={formData.returnPeriod} onValueChange={(value) => setFormData({...formData, returnPeriod: value})}>
-                      <SelectTrigger className="bg-background">
-                        <SelectValue />
-                      </SelectTrigger>
-                      <SelectContent className="bg-popover">
-                        <SelectItem value="7">7 days</SelectItem>
-                        <SelectItem value="15">15 days</SelectItem>
-                        <SelectItem value="30">30 days</SelectItem>
-                      </SelectContent>
-                    </Select>
-                  </div>
+                {/* Auto-populated Product Info (Read-only) */}
+                {upcProductData && (
+                  <Card>
+                    <CardHeader>
+                      <CardTitle>Product Information (Auto-populated)</CardTitle>
+                    </CardHeader>
+                    <CardContent className="space-y-4">
+                      <div className="space-y-2">
+                        <Label>Product Name</Label>
+                        <Input value={upcProductData.name} disabled />
+                      </div>
+                      <div className="space-y-2">
+                        <Label>Brand</Label>
+                        <Input value={upcProductData.brand} disabled />
+                      </div>
+                      <div className="space-y-2">
+                        <Label>Category</Label>
+                        <Input value={upcProductData.category} disabled />
+                      </div>
+                      <div className="space-y-2">
+                        <Label>Description</Label>
+                        <Textarea value={upcProductData.description} rows={4} disabled />
+                      </div>
+                    </CardContent>
+                  </Card>
                 )}
-              </CardContent>
-            </Card>
 
-            {/* Images */}
-            <Card>
-              <CardHeader>
-                <CardTitle>Product Images</CardTitle>
-                <CardDescription>Upload up to 5 product images</CardDescription>
-              </CardHeader>
-              <CardContent>
-                <div className="border-2 border-dashed rounded-lg p-8 text-center">
-                  <Upload className="h-12 w-12 mx-auto text-muted-foreground mb-4" />
-                  <p className="text-muted-foreground mb-2">Drag & drop images here or click to browse</p>
-                  <input
-                    ref={fileInputRef}
-                    type="file"
-                    multiple
-                    accept="image/*"
-                    className="hidden"
-                    onChange={(e) => {
-                      setImages(e.target.files);
-                      if (e.target.files && e.target.files.length > 0) {
-                        toast.success(`${e.target.files.length} image(s) selected`);
+                {/* Required Seller Information */}
+                <Card>
+                  <CardHeader>
+                    <CardTitle>Seller Information *</CardTitle>
+                    <CardDescription>Required details to list your product</CardDescription>
+                  </CardHeader>
+                  <CardContent className="space-y-4">
+                    <div className="grid md:grid-cols-2 gap-4">
+                      <div className="space-y-2">
+                        <Label htmlFor="price">Price ($) *</Label>
+                        <Input
+                          id="price"
+                          name="price"
+                          type="number"
+                          step="0.01"
+                          value={formData.price}
+                          onChange={(e) => setFormData({...formData, price: e.target.value})}
+                          placeholder="0.00"
+                          required
+                        />
+                      </div>
+                      <div className="space-y-2">
+                        <Label htmlFor="stockQuantity">Stock Quantity *</Label>
+                        <Input
+                          id="stockQuantity"
+                          name="stockQuantity"
+                          type="number"
+                          value={formData.stockQuantity}
+                          onChange={(e) => setFormData({...formData, stockQuantity: e.target.value})}
+                          placeholder="0"
+                          required
+                        />
+                      </div>
+                    </div>
+                  </CardContent>
+                </Card>
+
+                {/* Images */}
+                <Card>
+                  <CardHeader>
+                    <CardTitle>Product Images</CardTitle>
+                    <CardDescription>
+                      {upcProductData?.images && upcProductData.images.length > 0 
+                        ? `${upcProductData.images.length} image(s) auto-populated. Upload additional images (up to 5 total).`
+                        : "Upload product images (up to 5 total)"
                       }
-                    }}
-                  />
-                  <Button
-                    type="button"
-                    variant="outline"
-                    size="sm"
-                    onClick={() => fileInputRef.current?.click()}
-                  >
-                    Choose Files
+                    </CardDescription>
+                  </CardHeader>
+                  <CardContent>
+                    {upcProductData?.images && upcProductData.images.length > 0 && (
+                      <div className="mb-4 p-3 bg-primary/5 rounded-lg border border-primary/20">
+                        <Label className="text-sm font-medium text-primary mb-2 block">
+                          ✓ Auto-populated Images ({upcProductData.images.length}):
+                        </Label>
+                        <div className="grid grid-cols-3 gap-2">
+                          {upcProductData.images.map((img, idx) => (
+                            <div key={idx} className="relative aspect-square rounded-lg overflow-hidden border-2 border-primary/30">
+                              <img src={img} alt={`Auto-populated ${idx + 1}`} className="w-full h-full object-cover" />
+                              <div className="absolute top-1 left-1 bg-primary text-primary-foreground text-xs px-1.5 py-0.5 rounded">
+                                Auto
+                              </div>
+                            </div>
+                          ))}
+                        </div>
+                      </div>
+                    )}
+                    <div className="border-2 border-dashed rounded-lg p-8 text-center">
+                      <Upload className="h-12 w-12 mx-auto text-muted-foreground mb-4" />
+                      <p className="text-muted-foreground mb-2">Upload additional product images</p>
+                      <input
+                        ref={fileInputRef}
+                        type="file"
+                        multiple
+                        accept="image/*"
+                        className="hidden"
+                        onChange={handleImageUpload}
+                      />
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="sm"
+                        onClick={() => fileInputRef.current?.click()}
+                        disabled={images.length + (upcProductData?.images?.length || 0) >= 5}
+                      >
+                        Choose Files
+                      </Button>
+                      {images.length > 0 && (
+                        <div className="mt-4 grid grid-cols-3 gap-2">
+                          {images.map((file, idx) => (
+                            <div key={idx} className="relative aspect-square rounded-lg overflow-hidden border group">
+                              <img src={imageUrls[idx]} alt={file.name} className="w-full h-full object-cover" />
+                              <Button
+                                type="button"
+                                variant="destructive"
+                                size="icon"
+                                className="absolute top-1 right-1 h-6 w-6 opacity-0 group-hover:opacity-100 transition-opacity"
+                                onClick={() => removeImage(idx)}
+                              >
+                                <X className="h-3 w-3" />
+                              </Button>
+                            </div>
+                          ))}
+                        </div>
+                      )}
+                    </div>
+                  </CardContent>
+                </Card>
+
+                {/* Submit Buttons */}
+                <div className="flex gap-4">
+                  <Button type="submit" size="lg" className="flex-1" disabled={!upc || !formData.price || !formData.stockQuantity}>
+                    Submit for Approval
                   </Button>
-                  {images && images.length > 0 && (
-                    <ul className="mt-3 text-sm text-muted-foreground list-disc list-inside text-left">
-                      {Array.from(images).map((file) => (
-                        <li key={file.name}>{file.name}</li>
-                      ))}
-                    </ul>
-                  )}
+                  <Button type="button" variant="outline" size="lg" onClick={() => navigate("/seller/dashboard")}>
+                    Cancel
+                  </Button>
                 </div>
-              </CardContent>
-            </Card>
-
-            {/* Product Status */}
-            <Card>
-              <CardHeader>
-                <CardTitle>Product Status</CardTitle>
-              </CardHeader>
-              <CardContent>
-                <div className="flex items-center justify-between">
-                  <div>
-                    <p className="font-medium">Enable Listing</p>
-                    <p className="text-sm text-muted-foreground">
-                      Make this product visible to customers
-                    </p>
-                  </div>
-                  <Switch
-                    checked={isActive}
-                    onCheckedChange={setIsActive}
-                  />
-                </div>
-              </CardContent>
-            </Card>
-
-            {/* Submit Buttons */}
-            <div className="flex gap-4">
-              <Button type="submit" size="lg" className="flex-1">
-                {isActive ? "Save & List Product" : "Save as Draft"}
-              </Button>
-              <Button type="button" variant="outline" size="lg" onClick={() => navigate("/seller/dashboard")}>
-                Cancel
-              </Button>
+              </form>
             </div>
-          </form>
+
+            {/* Preview Section */}
+            <div className="lg:sticky lg:top-8 h-fit">
+              <Card>
+                <CardHeader>
+                  <CardTitle className="flex items-center gap-2">
+                    <Eye className="h-5 w-5" />
+                    Product Preview
+                  </CardTitle>
+                  <CardDescription>How your product will appear to customers</CardDescription>
+                </CardHeader>
+                <CardContent>
+                  <div className="space-y-4">
+                    {/* Product Image */}
+                    <div className="aspect-square bg-secondary/40 rounded-lg overflow-hidden">
+                      <img
+                        src={previewProduct.image}
+                        alt={previewProduct.name}
+                        className="h-full w-full object-cover"
+                      />
+                    </div>
+
+                    {/* Product Info */}
+                    <div className="space-y-2">
+                      <div className="flex items-center justify-between">
+                        <h3 className="font-semibold text-lg">{previewProduct.name}</h3>
+                        {previewProduct.inStock ? (
+                          <Badge className="bg-success">In Stock</Badge>
+                        ) : (
+                          <Badge variant="secondary">Out of Stock</Badge>
+                        )}
+                      </div>
+                      <div className="flex items-center gap-2 text-warning">
+                        <Star className="h-4 w-4 fill-current" />
+                        <span className="text-sm font-medium">{previewProduct.rating || "New"}</span>
+                        <span className="text-muted-foreground">•</span>
+                        <span className="text-sm text-muted-foreground">{previewProduct.category}</span>
+                      </div>
+                      {previewProduct.upc && (
+                        <p className="text-xs text-muted-foreground">UPC: {previewProduct.upc}</p>
+                      )}
+                      <div className="text-2xl font-bold text-primary">
+                        ${previewProduct.price > 0 ? previewProduct.price.toFixed(2) : "0.00"}
+                      </div>
+                      {previewProduct.description && (
+                        <p className="text-sm text-muted-foreground line-clamp-3">{previewProduct.description}</p>
+                      )}
+                      <p className="text-sm text-muted-foreground">
+                        Sold by <span className="font-medium">TechGear Store</span>
+                      </p>
+                    </div>
+
+                    {/* Additional Images Preview */}
+                    {previewProduct.images && previewProduct.images.length > 1 && (
+                      <div>
+                        <Label className="text-sm text-muted-foreground mb-2 block">Additional Images:</Label>
+                        <div className="grid grid-cols-3 gap-2">
+                          {previewProduct.images.slice(1, 4).map((img, idx) => (
+                            <div key={idx} className="aspect-square rounded-lg overflow-hidden border">
+                              <img src={img} alt={`Preview ${idx + 2}`} className="w-full h-full object-cover" />
+                            </div>
+                          ))}
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                </CardContent>
+              </Card>
+            </div>
+          </div>
         </div>
       </div>
     </div>

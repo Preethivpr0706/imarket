@@ -5,7 +5,7 @@ import { Button } from "@/components/ui/button";
 import { MapPin, PackageSearch } from "lucide-react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { toast } from "sonner";
-import { getShipments } from "@/lib/inMemoryStore";
+import { getShipments, getCurrentCustomer } from "@/lib/inMemoryStore";
 import {
   Dialog,
   DialogContent,
@@ -13,7 +13,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { useState } from "react";
+import { useState, useMemo } from "react";
 
 const CustomerShipments = () => {
   const navigate = useNavigate();
@@ -25,6 +25,7 @@ const CustomerShipments = () => {
   const [selectedShipmentId, setSelectedShipmentId] = useState<string | null>(
     highlightedShipmentId || null,
   );
+  const currentCustomer = useMemo(() => getCurrentCustomer(), []);
 
   const handleLogout = () => {
     toast.success("Logged out successfully");
@@ -37,7 +38,12 @@ const CustomerShipments = () => {
 
   return (
     <div className="min-h-screen bg-background">
-      <Header userRole="customer" userName="John Doe" onLogout={handleLogout} />
+      <Header 
+        userRole="customer" 
+        userName={currentCustomer?.fullName || "John Doe"} 
+        customerCIN={currentCustomer?.cin}
+        onLogout={handleLogout} 
+      />
       <div className="container py-8">
         <div className="mb-6">
           <h1 className="text-3xl font-bold mb-2">My Shipments</h1>
@@ -79,11 +85,15 @@ const CustomerShipments = () => {
                       <div className="flex items-center gap-2 mb-2">
                         <span className="font-semibold">{shipment.id}</span>
                         <Badge>{shipment.status}</Badge>
+                        {shipment.paymentStatus && (
+                          <Badge variant="outline">{shipment.paymentStatus}</Badge>
+                        )}
                       </div>
                       <p className="font-medium mb-1">{shipment.product}</p>
                       <p className="text-sm text-muted-foreground">
-                        From: {shipment.origin} • Est. Delivery: {shipment.days} days • Date:{" "}
-                        {shipment.date}
+                        From: {shipment.origin}
+                        {shipment.destination && ` → ${shipment.destination}`} • Est. Delivery:{" "}
+                        {shipment.days} days • Date: {shipment.date}
                       </p>
                     </div>
                     <div className="flex items-center gap-4">

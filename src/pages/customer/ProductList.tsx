@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useMemo } from "react";
 import { Header } from "@/components/Header";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -8,20 +8,21 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { ShoppingBag, Search, Filter, Star } from "lucide-react";
 import { Link, useNavigate } from "react-router-dom";
 import { toast } from "sonner";
-import { getAllProducts } from "@/lib/inMemoryStore";
+import { getApprovedProducts, getCurrentCustomer } from "@/lib/inMemoryStore";
 
 const ProductList = () => {
   const navigate = useNavigate();
   const [searchQuery, setSearchQuery] = useState("");
   const [categoryFilter, setCategoryFilter] = useState("all");
   const [sortBy, setSortBy] = useState("featured");
+  const currentCustomer = useMemo(() => getCurrentCustomer(), []);
 
   const handleLogout = () => {
     toast.success("Logged out successfully");
     navigate("/");
   };
 
-  const products = getAllProducts();
+  const products = getApprovedProducts();
 
   const filteredProducts = products.filter((product) => {
     const matchesSearch =
@@ -47,7 +48,12 @@ const ProductList = () => {
 
   return (
     <div className="min-h-screen bg-background">
-      <Header userRole="customer" userName="John Doe" onLogout={handleLogout} />
+      <Header 
+        userRole="customer" 
+        userName={currentCustomer?.fullName || "John Doe"} 
+        customerCIN={currentCustomer?.cin}
+        onLogout={handleLogout} 
+      />
       
       <div className="container py-8">
         <div className="mb-8">

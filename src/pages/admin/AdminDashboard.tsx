@@ -16,7 +16,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { getOrdersByCustomer, Order } from "@/lib/inMemoryStore";
+import { getOrdersByCustomer, Order, getPendingProducts, updateProductStatus, Product, ProductStatus, getShipments, updateShipment, Shipment } from "@/lib/inMemoryStore";
 
 type SellerStatus = "pending" | "approved" | "rejected";
 
@@ -60,12 +60,6 @@ const initialPendingSellers: Seller[] = [
   },
 ];
 
-const mockShipments = [
-  { id: "SHIP-104", customer: "Sarah Johnson", marketplace: "Amazon US", product: "Laptop Stand", status: "New", payment: "Pending", date: "2025-11-22" },
-  { id: "SHIP-103", customer: "Mike Chen", marketplace: "eBay", product: "Gaming Mouse", status: "Processing", payment: "Paid", date: "2025-11-21" },
-  { id: "SHIP-102", customer: "Emma Wilson", marketplace: "Amazon US", product: "Monitor", status: "In Transit", payment: "Paid", date: "2025-11-20" },
-];
-
 const mockCustomers = [
   { id: 1, name: "John Doe", email: "john.doe@example.com", orders: 5, totalSpent: 320.5, status: "Active" },
   { id: 2, name: "Sarah Johnson", email: "sarah.j@example.com", orders: 2, totalSpent: 120.0, status: "Active" },
@@ -75,7 +69,7 @@ const mockCustomers = [
 const AdminDashboard = () => {
   const navigate = useNavigate();
   const [activeTab, setActiveTab] = useState("overview");
-  const [shipments, setShipments] = useState(mockShipments);
+  const [shipments, setShipments] = useState<Shipment[]>(getShipments());
   const [selectedCustomerOrders, setSelectedCustomerOrders] = useState<{
     customerName: string;
     customerId: number;
@@ -83,6 +77,8 @@ const AdminDashboard = () => {
   } | null>(null);
 
   const [sellers, setSellers] = useState<Seller[]>(initialPendingSellers);
+  const [pendingProducts, setPendingProducts] = useState<Product[]>(getPendingProducts());
+  const [selectedProduct, setSelectedProduct] = useState<Product | null>(null);
 
   const [selectedShipmentId, setSelectedShipmentId] = useState<string | null>(null);
   const [selectedSeller, setSelectedSeller] = useState<Seller | null>(null);
@@ -111,6 +107,20 @@ const AdminDashboard = () => {
     toast.error(`${seller?.businessName ?? "Seller"} has been rejected`);
   };
 
+  const handleApproveProduct = (productId: number) => {
+    updateProductStatus(productId, "approved");
+    setPendingProducts(getPendingProducts());
+    const product = pendingProducts.find((p) => p.id === productId);
+    toast.success(`Product "${product?.name ?? "Product"}" has been approved!`);
+  };
+
+  const handleRejectProduct = (productId: number) => {
+    updateProductStatus(productId, "rejected");
+    setPendingProducts(getPendingProducts());
+    const product = pendingProducts.find((p) => p.id === productId);
+    toast.error(`Product "${product?.name ?? "Product"}" has been rejected`);
+  };
+
   const getStatusColor = (status: string) => {
     const colors: Record<string, string> = {
       "New": "bg-accent",
@@ -119,6 +129,8 @@ const AdminDashboard = () => {
       "Delivered": "bg-success",
       "Paid": "bg-success",
       "Pending": "bg-warning",
+      "Pending Finance Verification": "bg-warning",
+      "Draft - Payment Pending": "bg-muted",
     };
     return colors[status] || "bg-muted";
   };
@@ -137,6 +149,7 @@ const AdminDashboard = () => {
           <TabsList>
             <TabsTrigger value="overview">Overview</TabsTrigger>
             <TabsTrigger value="sellers">Seller Management</TabsTrigger>
+            <TabsTrigger value="products">Product Approvals</TabsTrigger>
             <TabsTrigger value="customers">Customers</TabsTrigger>
             <TabsTrigger value="shipments">Shipments</TabsTrigger>
           </TabsList>
@@ -265,6 +278,92 @@ const AdminDashboard = () => {
                 </CardContent>
               </Card>
             </div>
+          </TabsContent>
+
+          {/* Product Approvals Tab */}
+          <TabsContent value="products" className="space-y-6">
+            <Card>
+              <CardHeader>
+                <div className="flex justify-between items-center">
+                  <div>
+                    <CardTitle>Pending Product Approvals</CardTitle>
+                    <CardDescription>Review and approve new product listings</CardDescription>
+                  </div>
+                  <Badge variant="outline">
+                    {pendingProducts.length} Pending
+                  </Badge>
+                </div>
+              </CardHeader>
+              <CardContent>
+                {pendingProducts.length === 0 ? (
+                  <p className="text-center text-muted-foreground py-8">
+                    No pending products to review.
+                  </p>
+                ) : (
+                  <div className="space-y-4">
+                    {pendingProducts.map((product) => (
+                      <Card key={product.id} className="shadow-card">
+                        <CardContent className="p-4">
+                          <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+                            <div className="flex gap-4 flex-1">
+                              <div className="w-24 h-24 bg-secondary/40 rounded-lg overflow-hidden shrink-0">
+                                <img
+                                  src={product.image}
+                                  alt={product.name}
+                                  className="w-full h-full object-cover"
+                                />
+                              </div>
+                              <div className="flex-1">
+                                <h3 className="font-semibold text-lg mb-1">{product.name}</h3>
+                                <div className="space-y-1 text-sm text-muted-foreground">
+                                  {product.upc && (
+                                    <p className="font-mono">UPC: {product.upc}</p>
+                                  )}
+                                  <p>Seller: {product.seller}</p>
+                                  <p>Category: {product.category}</p>
+                                  <p>Price: ${product.price.toFixed(2)}</p>
+                                  <p>Stock: {product.inStock ? "In Stock" : "Out of Stock"}</p>
+                                </div>
+                              </div>
+                            </div>
+                            
+                            <div className="flex gap-2 items-center">
+                              <Button 
+                                variant="outline" 
+                                size="sm"
+                                className="gap-2"
+                                onClick={() => setSelectedProduct(product)}
+                              >
+                                <Eye className="h-4 w-4" />
+                                Details
+                              </Button>
+                              <Button 
+                                variant="default" 
+                                size="sm"
+                                className="gap-2 bg-success"
+                                onClick={() => handleApproveProduct(product.id)}
+                              >
+                                <CheckCircle className="h-4 w-4" />
+                                Approve
+                              </Button>
+                              <Button 
+                                variant="destructive" 
+                                size="sm"
+                                className="gap-2"
+                                onClick={() => handleRejectProduct(product.id)}
+                              >
+                                <XCircle className="h-4 w-4" />
+                                Reject
+                              </Button>
+                            </div>
+                          </div>
+                        </CardContent>
+                      </Card>
+                    ))}
+                  </div>
+                )}
+              </CardContent>
+            </Card>
           </TabsContent>
 
           {/* Seller Management Tab */}
@@ -423,11 +522,16 @@ const AdminDashboard = () => {
                             <div className="flex items-center gap-2 mb-2">
                               <span className="font-semibold">{shipment.id}</span>
                               <Badge className={getStatusColor(shipment.status)}>{shipment.status}</Badge>
-                              <Badge className={getStatusColor(shipment.payment)}>{shipment.payment}</Badge>
+                              {shipment.paymentStatus && (
+                                <Badge className={getStatusColor(shipment.paymentStatus)}>
+                                  {shipment.paymentStatus}
+                                </Badge>
+                              )}
                             </div>
                             <p className="font-medium mb-1">{shipment.product}</p>
                             <p className="text-sm text-muted-foreground">
-                              Customer: {shipment.customer} • From: {shipment.marketplace} • Date: {shipment.date}
+                              From: {shipment.origin}
+                              {shipment.destination && ` → ${shipment.destination}`} • Date: {shipment.date}
                             </p>
                           </div>
                           <div className="flex gap-2 items-center">
@@ -445,13 +549,8 @@ const AdminDashboard = () => {
                               <Select
                                 value={shipment.status}
                                 onValueChange={(newStatus) => {
-                                  setShipments((prev) =>
-                                    prev.map((s) =>
-                                      s.id === shipment.id
-                                        ? { ...s, status: newStatus }
-                                        : s
-                                    )
-                                  );
+                                  const updated = updateShipment(shipment.id, { status: newStatus });
+                                  setShipments(getShipments());
                                   toast.success(`Shipment ${shipment.id} status updated to ${newStatus}`);
                                 }}
                               >
@@ -463,6 +562,33 @@ const AdminDashboard = () => {
                                   <SelectItem value="Processing">Processing</SelectItem>
                                   <SelectItem value="In Transit">In Transit</SelectItem>
                                   <SelectItem value="Delivered">Delivered</SelectItem>
+                                </SelectContent>
+                              </Select>
+                            </div>
+                            <div className="flex flex-col gap-1 min-w-[180px]">
+                              <Label className="text-xs text-muted-foreground">Finance Status</Label>
+                              <Select
+                                value={shipment.paymentStatus || "Draft - Payment Pending"}
+                                onValueChange={(newFinanceStatus) => {
+                                  updateShipment(shipment.id, { paymentStatus: newFinanceStatus });
+                                  setShipments(getShipments());
+                                  toast.success(
+                                    `Shipment ${shipment.id} finance status updated to ${newFinanceStatus}`,
+                                  );
+                                }}
+                              >
+                                <SelectTrigger className="h-8 text-xs">
+                                  <SelectValue />
+                                </SelectTrigger>
+                                <SelectContent>
+                                  <SelectItem value="Draft - Payment Pending">
+                                    Draft - Payment Pending
+                                  </SelectItem>
+                                  <SelectItem value="Pending Finance Verification">
+                                    Pending Finance Verification
+                                  </SelectItem>
+                                  <SelectItem value="Paid">Paid</SelectItem>
+                                  <SelectItem value="Payment Failed">Payment Failed</SelectItem>
                                 </SelectContent>
                               </Select>
                             </div>
@@ -587,6 +713,125 @@ const AdminDashboard = () => {
                     ${selectedCustomer.totalSpent.toFixed(2)}
                   </span>
                 </div>
+              </div>
+            </>
+          )}
+        </DialogContent>
+      </Dialog>
+
+      <Dialog open={!!selectedProduct} onOpenChange={(open) => !open && setSelectedProduct(null)}>
+        <DialogContent className="max-w-2xl max-h-[90vh] overflow-hidden flex flex-col">
+          {selectedProduct && (
+            <>
+              <DialogHeader className="flex-shrink-0">
+                <DialogTitle className="line-clamp-2">{selectedProduct.name}</DialogTitle>
+                <DialogDescription>Product details for approval</DialogDescription>
+              </DialogHeader>
+              <div className="flex-1 overflow-y-auto pr-2 space-y-4">
+                {/* Product Images */}
+                {(() => {
+                  // Prioritize images array if it exists and has items
+                  let displayImages: string[] = [];
+                  if (selectedProduct.images && Array.isArray(selectedProduct.images) && selectedProduct.images.length > 0) {
+                    displayImages = selectedProduct.images;
+                  } else if (selectedProduct.image) {
+                    displayImages = [selectedProduct.image];
+                  }
+                  
+                  if (displayImages.length === 0) {
+                    return null;
+                  }
+                  
+                  if (displayImages.length === 1) {
+                    return (
+                      <div className="mt-3">
+                        <div className="aspect-square max-w-md mx-auto rounded-lg overflow-hidden border bg-secondary/40">
+                          <img
+                            src={displayImages[0]}
+                            alt={selectedProduct.name}
+                            className="w-full h-full object-cover"
+                          />
+                        </div>
+                      </div>
+                    );
+                  }
+                  
+                  return (
+                    <div className="mt-3">
+                      <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
+                        {displayImages.map((img, idx) => (
+                          <div key={idx} className="aspect-square rounded-lg overflow-hidden border bg-secondary/40">
+                            <img
+                              src={img}
+                              alt={`${selectedProduct.name} ${idx + 1}`}
+                              className="w-full h-full object-cover"
+                            />
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  );
+                })()}
+                <div className="space-y-2 text-sm">
+                  {selectedProduct.upc && (
+                    <div className="flex justify-between">
+                      <span className="text-muted-foreground">UPC</span>
+                      <span className="font-mono font-medium break-all text-right ml-4">{selectedProduct.upc}</span>
+                    </div>
+                  )}
+                  <div className="flex justify-between">
+                    <span className="text-muted-foreground">Seller</span>
+                    <span className="font-medium break-all text-right ml-4">{selectedProduct.seller}</span>
+                  </div>
+                  <div className="flex justify-between">
+                    <span className="text-muted-foreground">Category</span>
+                    <span className="font-medium break-all text-right ml-4">{selectedProduct.category}</span>
+                  </div>
+                  <div className="flex justify-between">
+                    <span className="text-muted-foreground">Price</span>
+                    <span className="font-medium">${selectedProduct.price.toFixed(2)}</span>
+                  </div>
+                  <div className="flex justify-between">
+                    <span className="text-muted-foreground">Stock Status</span>
+                    <span className="font-medium">{selectedProduct.inStock ? "In Stock" : "Out of Stock"}</span>
+                  </div>
+                  {selectedProduct.description && (
+                    <div className="pt-2 border-t">
+                      <span className="text-muted-foreground block mb-1">Description</span>
+                      <span className="font-medium text-xs break-words">{selectedProduct.description}</span>
+                    </div>
+                  )}
+                  <div className="flex justify-between">
+                    <span className="text-muted-foreground">Status</span>
+                    <span className="font-medium capitalize">{selectedProduct.adminStatus}</span>
+                  </div>
+                </div>
+              </div>
+              <div className="pt-4 flex gap-2 flex-shrink-0 border-t">
+                <Button
+                  variant="default"
+                  size="sm"
+                  className="gap-2 bg-success"
+                  onClick={() => {
+                    handleApproveProduct(selectedProduct.id);
+                    setSelectedProduct(null);
+                  }}
+                >
+                  <CheckCircle className="h-4 w-4" />
+                  Approve
+                </Button>
+                <Button
+                  variant="destructive"
+                  size="sm"
+                  className="gap-2"
+                  onClick={() => {
+                    handleRejectProduct(selectedProduct.id);
+                    setSelectedProduct(null);
+                  }}
+                >
+                  <XCircle className="h-4 w-4" />
+                  Reject
+                </Button>
               </div>
             </>
           )}
